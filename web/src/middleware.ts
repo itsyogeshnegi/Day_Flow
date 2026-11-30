@@ -1,0 +1,126 @@
+import { NextResponse } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+
+const SESSION_COOKIE_NAME = "dayflow_session";
+
+const isPublicRoute = createRouteMatcher([
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/api/auth(.*)",
+  "/api/health",
+  "/robots.txt",
+]);
+
+function isClerkConfigured(): boolean {
+  const pubKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || "";
+  const secretKey = process.env.CLERK_SECRET_KEY || "";
+  return (
+    Boolean(pubKey) &&
+    Boolean(secretKey) &&
+    !pubKey.includes("sample_key") &&
+    !secretKey.includes("sample_key")
+  );
+}
+
+function getEdgeSessionSecret(): string {
+  return (
+    process.env.AUTH_SESSION_SECRET ||
+    process.env.CLERK_SECRET_KEY ||
+    (process.env.NODE_ENV !== "production" ? "dayflow-dev-session-secret-change-in-prod" : "")
+  );
+}
+
+function base64UrlToUint8Array(b64Url: string): Uint8Array {
+  const padded = b64Url.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (b64Url.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function verifySessionTokenEdge(token: string | undefined): Promise<boolean> {
+  if (!token || !token.includes(".")) return false;
+  const [encodedPayload, sigB64] = token.split(".");
+  if (!encodedPayload || !sigB64) return false;
+
+  const secret = getEdgeSessionSecret();
+  if (!secret) return false;
+
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const sigBytes = base64UrlToUint8Array(sigB64);
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes.buffer as ArrayBuffer,
+      encoder.encode(encodedPayload)
+    );
+    if (!valid) return false;
+
+    const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(encodedPayload));
+    const payload = JSON.parse(payloadJson) as { userId?: string; exp?: number };
+    if (!payload.userId || !payload.exp) return false;
+    return payload.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
+const clerkProtectedMiddleware = clerkMiddleware((auth, req) => {
+  if (!isPublicRoute(req)) {
+    auth().protect();
+  }
+});
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (isClerkConfigured()) {
+    return clerkProtectedMiddleware(req, event);
+  }
+
+  const { pathname } = req.nextUrl;
+  const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const isAuthenticated = await verifySessionTokenEdge(sessionCookie);
+
+  // Redirect already-signed-in users away from auth pages
+  if (isAuthenticated && (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up"))) {
+    return NextResponse.redirect(new URL("/today", req.url));
+  }
+
+  if (isPublicRoute(req)) {
+    return NextResponse.next();
+  }
+
+  if (!isAuthenticated) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+    const signInUrl = new URL("/sign-in", req.url);
+    if (pathname !== "/" && pathname.startsWith("/")) {
+      signInUrl.searchParams.set("redirect_url", pathname);
+    }
+    return NextResponse.redirect(signInUrl);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/(api|trpc)(.*)",
+  ],
+};

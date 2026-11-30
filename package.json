@@ -1,0 +1,23 @@
+{
+  "name": "dayflow",
+  "private": true,
+  "main": "expo-router/entry",
+  "workspaces": [
+    "web",
+    "app"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@dayflow/web",
+    "dev:app": "npm run dev --workspace=@dayflow/app",
+    "dev:app:tunnel": "npm run dev:tunnel --workspace=@dayflow/app",
+    "build:web": "npm run build --workspace=@dayflow/web",
+    "lint:web": "npm run lint --workspace=@dayflow/web",
+    "lint:app": "npm run lint --workspace=@dayflow/app",
+    "typecheck:web": "npm run typecheck --workspace=@dayflow/web",
+    "typecheck:app": "npm run typecheck --workspace=@dayflow/app",
+    "test:web": "npm run test --workspace=@dayflow/web",
+    "typecheck": "npm run typecheck:web && npm run typecheck:app",
+    "lint": "npm run lint:web && npm run lint:app",
+    "test": "npm run test:web"
+  }
+}

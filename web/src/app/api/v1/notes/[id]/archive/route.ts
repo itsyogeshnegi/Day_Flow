@@ -1,0 +1,26 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { NotesService } from "@/server/services/notes.service";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const note = await NotesService.archiveNote(user.userId, id);
+    return NextResponse.json({ success: true, data: note });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message || "Failed to archive note" },
+      { status: error.statusCode || 500 }
+    );
+  }
+}
