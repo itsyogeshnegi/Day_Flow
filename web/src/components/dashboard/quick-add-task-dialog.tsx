@@ -16,6 +16,14 @@ interface QuickAddTaskDialogProps {
   onTaskCreated?: () => void;
 }
 
+function getLocalTodayKey(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function QuickAddTaskDialog({
   open,
   onOpenChange,
@@ -34,7 +42,7 @@ export function QuickAddTaskDialog({
     if (!title.trim() || isCreating) return;
 
     try {
-      const dueDateKey = dueAt ? dueAt.split("T")[0] : null;
+      const dueDateKey = dueAt ? dueAt.split("T")[0] : getLocalTodayKey();
 
       await createTask({
         title: title.trim(),
@@ -42,7 +50,7 @@ export function QuickAddTaskDialog({
         priority,
         category,
         dueDateKey,
-        dueAt: dueAt ? new Date(dueAt).toISOString() : null,
+        dueAt: dueAt ? new Date(dueAt).toISOString() : new Date(`${dueDateKey}T12:00:00`).toISOString(),
         status: "todo",
       });
 

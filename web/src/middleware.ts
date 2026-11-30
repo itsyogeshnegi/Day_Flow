@@ -84,11 +84,20 @@ const clerkProtectedMiddleware = clerkMiddleware((auth, req) => {
 });
 
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  const { pathname } = req.nextUrl;
+
+  // Hide /api/v1/* endpoints from external/browser access (app uses Next.js Server Actions)
+  if (pathname.startsWith("/api/v1")) {
+    return NextResponse.json(
+      { success: false, error: "Not Found" },
+      { status: 404 }
+    );
+  }
+
   if (isClerkConfigured()) {
     return clerkProtectedMiddleware(req, event);
   }
 
-  const { pathname } = req.nextUrl;
   const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isAuthenticated = await verifySessionTokenEdge(sessionCookie);
 

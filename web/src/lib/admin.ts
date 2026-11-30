@@ -14,7 +14,7 @@ export type AdminCheckResult =
  * Strictly verifies on the server that the caller is authenticated AND
  * holds admin privileges in the database for the authorized admin email.
  */
-export async function requireAdmin(req: NextRequest): Promise<AdminCheckResult> {
+export async function requireAdmin(req?: NextRequest): Promise<AdminCheckResult> {
   const authUser = await getAuthenticatedUser(req);
   if (!authUser) {
     return { ok: false, status: 401, error: "Unauthorized" };

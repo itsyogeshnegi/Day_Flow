@@ -6,74 +6,54 @@ import {
   IHabitWithStatus,
 } from "@/types";
 import { CreateHabitInput, UpdateHabitInput, LogHabitInput } from "@/server/validators/habit.validator";
+import {
+  getHabitsAction,
+  getHabitByIdAction,
+  createHabitAction,
+  updateHabitAction,
+  archiveHabitAction,
+  restoreHabitAction,
+  deleteHabitAction,
+  getTodayHabitsAction,
+  getHabitLogsAction,
+  logHabitAction,
+  undoHabitLogAction,
+  getHabitStatsAction,
+  getHabitSummaryAction,
+} from "@/app/actions/habit.actions";
 
 export class HabitApiClient {
-  private static async request<T>(url: string, options: RequestInit = {}): Promise<T> {
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || `Request failed with status ${res.status}`);
-    }
-
-    return data.data as T;
-  }
-
   static async getHabits(params: {
     category?: string;
     archived?: "true" | "false" | "all";
     search?: string;
     date?: string;
   } = {}): Promise<IHabitWithStatus[]> {
-    const query = new URLSearchParams();
-    if (params.category && params.category !== "all") query.append("category", params.category);
-    if (params.archived) query.append("archived", params.archived);
-    if (params.search) query.append("search", params.search);
-    if (params.date) query.append("date", params.date);
-
-    return this.request<IHabitWithStatus[]>(`/api/v1/habits?${query.toString()}`);
+    return getHabitsAction(params);
   }
 
   static async getHabitById(id: string): Promise<IHabitWithStatus> {
-    return this.request<IHabitWithStatus>(`/api/v1/habits/${id}`);
+    return getHabitByIdAction(id);
   }
 
   static async createHabit(input: CreateHabitInput): Promise<IHabit> {
-    return this.request<IHabit>("/api/v1/habits", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    return createHabitAction(input);
   }
 
   static async updateHabit(id: string, input: UpdateHabitInput): Promise<IHabit> {
-    return this.request<IHabit>(`/api/v1/habits/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(input),
-    });
+    return updateHabitAction(id, input);
   }
 
   static async archiveHabit(id: string): Promise<IHabit> {
-    return this.request<IHabit>(`/api/v1/habits/${id}/archive`, {
-      method: "POST",
-    });
+    return archiveHabitAction(id);
   }
 
   static async restoreHabit(id: string): Promise<IHabit> {
-    return this.request<IHabit>(`/api/v1/habits/${id}/restore`, {
-      method: "POST",
-    });
+    return restoreHabitAction(id);
   }
 
   static async deleteHabit(id: string): Promise<{ deleted: boolean }> {
-    return this.request<{ deleted: boolean }>(`/api/v1/habits/${id}`, {
-      method: "DELETE",
-    });
+    return deleteHabitAction(id);
   }
 
   static async getTodayHabits(date?: string): Promise<{
@@ -84,49 +64,35 @@ export class HabitApiClient {
     totalPending: number;
     progressPercentage: number;
   }> {
-    const query = date ? `?date=${date}` : "";
-    return this.request(`/api/v1/habits/today${query}`);
+    return getTodayHabitsAction(date);
   }
 
   static async getHabitLogs(
     id: string,
     params?: { dateKey?: string; from?: string; to?: string }
   ): Promise<IHabitLog[]> {
-    const query = new URLSearchParams();
-    if (params?.dateKey) query.append("dateKey", params.dateKey);
-    if (params?.from) query.append("from", params.from);
-    if (params?.to) query.append("to", params.to);
-
-    return this.request<IHabitLog[]>(`/api/v1/habits/${id}/logs?${query.toString()}`);
+    return getHabitLogsAction(id, params);
   }
 
   static async logHabit(
     id: string,
     input: LogHabitInput
   ): Promise<{ log: IHabitLog; stats: IHabitStats }> {
-    return this.request<{ log: IHabitLog; stats: IHabitStats }>(`/api/v1/habits/${id}/logs`, {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    return logHabitAction(id, input);
   }
 
   static async undoLog(
     id: string,
     dateKey: string
   ): Promise<{ success: boolean; stats: IHabitStats }> {
-    return this.request<{ success: boolean; stats: IHabitStats }>(
-      `/api/v1/habits/${id}/logs/${dateKey}`,
-      {
-        method: "DELETE",
-      }
-    );
+    return undoHabitLogAction(id, dateKey);
   }
 
   static async getHabitStats(id: string): Promise<IHabitStats> {
-    return this.request<IHabitStats>(`/api/v1/habits/${id}/stats`);
+    return getHabitStatsAction(id);
   }
 
   static async getSummary(): Promise<IHabitSummary> {
-    return this.request<IHabitSummary>("/api/v1/habits/summary");
+    return getHabitSummaryAction();
   }
 }

@@ -18,18 +18,28 @@ interface TaskFormProps {
   isLoading?: boolean;
 }
 
+function getLocalTodayKey(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function TaskForm({
   initialData,
   onSubmit,
   onCancel,
   isLoading = false,
 }: TaskFormProps) {
-  // Extract initial due date and time if present
-  const defaultDueDate = initialData?.dueDateKey
+  // Extract initial due date and time if present; default new tasks to today so they appear on /today
+  const defaultDueDate = initialData
     ? initialData.dueDateKey
-    : initialData?.dueAt
-    ? initialData.dueAt.split("T")[0]
-    : "";
+      ? initialData.dueDateKey
+      : initialData.dueAt
+      ? initialData.dueAt.split("T")[0]
+      : ""
+    : getLocalTodayKey();
 
   const defaultDueTime = initialData?.dueAt && initialData.dueAt.includes("T")
     ? initialData.dueAt.split("T")[1].slice(0, 5)

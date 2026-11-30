@@ -1,5 +1,16 @@
 import { ITask, ITaskSummary, IPaginationMeta } from "@/types";
 import { CreateTaskInput, UpdateTaskInput, SubtaskUpdateInput } from "@/server/validators/task.validator";
+import {
+  getTasksAction,
+  getTaskByIdAction,
+  createTaskAction,
+  updateTaskAction,
+  deleteTaskAction,
+  completeTaskAction,
+  reopenTaskAction,
+  updateSubtaskAction,
+  getTaskSummaryAction,
+} from "@/app/actions/task.actions";
 
 export interface GetTasksResponse {
   tasks: ITask[];
@@ -7,82 +18,32 @@ export interface GetTasksResponse {
 }
 
 export class TaskApiClient {
-  private static async request<T>(url: string, options: RequestInit = {}): Promise<T> {
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || `Request failed with status ${res.status}`);
-    }
-
-    return data.data as T;
-  }
-
   static async getTasks(params: Record<string, string | number | undefined> = {}): Promise<GetTasksResponse> {
-    const query = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== "" && val !== "all") {
-        query.append(key, String(val));
-      }
-    });
-
-    const res = await fetch(`/api/v1/tasks?${query.toString()}`);
-    const json = await res.json();
-    if (!res.ok || !json.success) {
-      throw new Error(json.error || "Failed to fetch tasks");
-    }
-
-    return {
-      tasks: json.data || [],
-      pagination: json.meta || {
-        page: 1,
-        limit: 20,
-        total: json.data?.length || 0,
-        totalPages: 1,
-      },
-    };
+    return getTasksAction(params);
   }
 
   static async getTaskById(taskId: string): Promise<ITask> {
-    return this.request<ITask>(`/api/v1/tasks/${taskId}`);
+    return getTaskByIdAction(taskId);
   }
 
   static async createTask(input: CreateTaskInput): Promise<ITask> {
-    return this.request<ITask>("/api/v1/tasks", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    return createTaskAction(input);
   }
 
   static async updateTask(taskId: string, input: UpdateTaskInput): Promise<ITask> {
-    return this.request<ITask>(`/api/v1/tasks/${taskId}`, {
-      method: "PATCH",
-      body: JSON.stringify(input),
-    });
+    return updateTaskAction(taskId, input);
   }
 
   static async deleteTask(taskId: string): Promise<{ deleted: boolean }> {
-    return this.request<{ deleted: boolean }>(`/api/v1/tasks/${taskId}`, {
-      method: "DELETE",
-    });
+    return deleteTaskAction(taskId);
   }
 
   static async completeTask(taskId: string): Promise<ITask> {
-    return this.request<ITask>(`/api/v1/tasks/${taskId}/complete`, {
-      method: "POST",
-    });
+    return completeTaskAction(taskId);
   }
 
   static async reopenTask(taskId: string): Promise<ITask> {
-    return this.request<ITask>(`/api/v1/tasks/${taskId}/reopen`, {
-      method: "POST",
-    });
+    return reopenTaskAction(taskId);
   }
 
   static async updateSubtask(
@@ -90,13 +51,10 @@ export class TaskApiClient {
     subtaskId: string,
     input: SubtaskUpdateInput
   ): Promise<ITask> {
-    return this.request<ITask>(`/api/v1/tasks/${taskId}/subtasks/${subtaskId}`, {
-      method: "PATCH",
-      body: JSON.stringify(input),
-    });
+    return updateSubtaskAction(taskId, subtaskId, input);
   }
 
   static async getTaskSummary(timezone = "Asia/Kolkata"): Promise<ITaskSummary> {
-    return this.request<ITaskSummary>(`/api/v1/tasks/summary?timezone=${encodeURIComponent(timezone)}`);
+    return getTaskSummaryAction(timezone);
   }
 }

@@ -14,6 +14,8 @@ export function useHabitMutations() {
   const invalidateHabitQueries = () => {
     queryClient.invalidateQueries({ queryKey: HABIT_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });
+    queryClient.invalidateQueries({ queryKey: ["today"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
   };
 
   const createMutation = useMutation({

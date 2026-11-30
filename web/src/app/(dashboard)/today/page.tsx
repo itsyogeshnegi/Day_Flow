@@ -37,6 +37,8 @@ import { useTodayHabits, useHabitMutations } from "@/features/habits";
 import { useActiveFocusSession, useFocusStats } from "@/features/focus";
 import { useRevisionSummary } from "@/features/notes";
 import { useUserProfile } from "@/components/layout/user-provider";
+import { CalendarApiClient } from "@/features/calendar/services/calendar.api";
+import { AnalyticsApi } from "@/features/analytics/services/analytics.api";
 
 const TaskDialog = dynamic(
   () => import("@/features/tasks/components/TaskDialog").then((m) => m.TaskDialog),
@@ -67,31 +69,30 @@ export default function TodayDashboardPage() {
   // Cached secondary modules via TanStack Query (avoids waterfall & repeated refetches)
   const { data: events = [], isLoading: eventsLoading } = useQuery<IEvent[]>({
     queryKey: ["today", "events"],
-    queryFn: async () => {
-      const res = await fetch("/api/v1/events");
-      const json = await res.json();
-      return json.success ? json.data || [] : [];
-    },
+    queryFn: () => CalendarApiClient.getEvents(),
     staleTime: 60_000,
   });
 
-  const { data: analytics = null, isLoading: analyticsLoading } = useQuery<IAnalyticsSummary | null>({
+  const { data: analytics = null, isLoading: analyticsLoading } = useQuery<any>({
     queryKey: ["today", "analytics-summary"],
-    queryFn: async () => {
-      const res = await fetch("/api/v1/analytics/summary");
-      const json = await res.json();
-      return json.success ? json.data || null : null;
-    },
+    queryFn: () => AnalyticsApi.getSummary(),
     staleTime: 60_000,
   });
 
   const secondaryLoading = eventsLoading || analyticsLoading;
 
-  const todayTasks = tasksData?.tasks || [];
+  const rawTodayTasks = tasksData?.tasks || [];
+  const todayTasks = [...rawTodayTasks].sort((a, b) => {
+    const aDone = a.status === "completed" || a.status === "cancelled" ? 1 : 0;
+    const bDone = b.status === "completed" || b.status === "cancelled" ? 1 : 0;
+    return aDone - bDone;
+  });
   const completedToday = summary?.todayCompleted ?? todayTasks.filter((t) => t.status === "completed").length;
   const totalToday = summary?.todayTasks ?? todayTasks.length;
-  const pendingActions = summary?.pendingTasks ?? todayTasks.filter((t) => t.status !== "completed").length;
-  const progressPercent = summary?.completionPercentage ?? (totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 0);
+  const pendingActions =
+    summary?.totalActive ??
+    todayTasks.filter((t) => t.status !== "completed" && t.status !== "cancelled").length;
+  const progressPercent = totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 0;
 
   const toggleTask = async (taskId: string, isCompleted: boolean) => {
     if (isCompleted) {
@@ -327,7 +328,7 @@ export default function TodayDashboardPage() {
                 />
               ) : (
                 <div className="space-y-2">
-                  {todayTasks.slice(0, 5).map((task) => {
+                  {todayTasks.slice(0, 8).map((task) => {
                     const isCompleted = task.status === "completed";
                     return (
                       <div

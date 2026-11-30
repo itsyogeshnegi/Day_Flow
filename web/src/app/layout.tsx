@@ -1,8 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { QueryProvider } from "@/components/layout/query-provider";
 import { ClerkProvider } from "@clerk/nextjs";
+import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#090d16" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: {
@@ -11,6 +23,22 @@ export const metadata: Metadata = {
   },
   description:
     "Premium personal productivity management system for engineering leaders and high-performers.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "DayFlow",
+  },
   openGraph: {
     title: "DayFlow — Personal Productivity Suite",
     description:
@@ -32,7 +60,10 @@ export default function RootLayout({
 
   const content = (
     <ThemeProvider defaultTheme="system" storageKey="dayflow-theme">
-      <QueryProvider>{children}</QueryProvider>
+      <QueryProvider>
+        {children}
+        <PwaInstallPrompt />
+      </QueryProvider>
     </ThemeProvider>
   );
 

@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { NotesApi } from "@/features/notes/services/notes.api";
 import {
   useNotes,
   useInterviewQuestions,
@@ -155,15 +156,15 @@ export default function NotesPage() {
   const notes = notesData?.notes || [];
   const questions = questionsData?.questions || [];
 
-  // Export note handler
+    // Export note handler
   const handleExportNote = async (id: string, format: "markdown" | "text") => {
     try {
-      const res = await fetch(`/api/v1/notes/${id}/export?format=${format}`);
-      const blob = await res.blob();
+      const exportData = await NotesApi.exportNote(id);
+      const blob = new Blob([exportData.content], { type: exportData.mimeType || "text/plain" });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `note-${id}.${format === "markdown" ? "md" : "txt"}`;
+      a.download = exportData.filename || `note-${id}.${format === "markdown" ? "md" : "txt"}`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -496,9 +497,8 @@ export default function NotesPage() {
               setSelectedNote(found);
             } else {
               try {
-                const res = await fetch(`/api/v1/notes/${id}`);
-                const json = await res.json();
-                if (json.success) setSelectedNote(json.data);
+                const note = await NotesApi.getNote(id);
+                if (note) setSelectedNote(note);
               } catch (e) {
                 console.error(e);
               }
@@ -510,9 +510,8 @@ export default function NotesPage() {
               setSelectedQuestion(found);
             } else {
               try {
-                const res = await fetch(`/api/v1/interview-questions/${id}`);
-                const json = await res.json();
-                if (json.success) setSelectedQuestion(json.data);
+                const question = await NotesApi.getQuestion(id);
+                if (question) setSelectedQuestion(question);
               } catch (e) {
                 console.error(e);
               }

@@ -10,6 +10,7 @@ export function useFocusMutations() {
     queryClient.invalidateQueries({ queryKey: FOCUS_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: ["today"] });
     queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
   };
 
   const startMutation = useMutation({

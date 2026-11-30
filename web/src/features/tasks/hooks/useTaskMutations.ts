@@ -12,6 +12,10 @@ export function useTaskMutations() {
 
   const invalidateTaskQueries = () => {
     queryClient.invalidateQueries({ queryKey: TASK_QUERY_KEYS.all });
+    queryClient.invalidateQueries({ queryKey: ["today"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
+    queryClient.invalidateQueries({ queryKey: ["calendar"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
   };
 
   const createMutation = useMutation({

@@ -59,8 +59,9 @@ export default function SignInPage() {
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="h-11 w-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-lg shadow-primary/25 mb-3">
-            <Layers className="h-5 w-5" />
+          <div className="h-12 w-12 rounded-xl overflow-hidden shadow-lg shadow-rose-500/25 border border-rose-500/30 mb-3 bg-[#090d16]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="DayFlow" className="h-full w-full object-cover" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Welcome back to DayFlow

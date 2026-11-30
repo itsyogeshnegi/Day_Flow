@@ -12,16 +12,63 @@ import {
 } from "../validators/task.validator";
 
 export function getTodayDateKey(timezone = "Asia/Kolkata"): string {
+  return toDateKeyInTimezone(new Date(), timezone);
+}
+
+export function toDateKeyInTimezone(
+  dateInput: Date | string | null | undefined,
+  timezone = "Asia/Kolkata"
+): string {
+  if (!dateInput) return "";
+  const d = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(d.getTime())) return "";
   try {
     return new Intl.DateTimeFormat("en-CA", {
       timeZone: timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(new Date());
+    }).format(d);
   } catch {
-    return new Date().toISOString().split("T")[0];
+    return d.toISOString().split("T")[0];
   }
+}
+
+function getTimezoneUtcBounds(dateKey: string, timezone = "Asia/Kolkata"): { start: Date; end: Date } {
+  const approxStart = new Date(`${dateKey}T00:00:00.000Z`);
+  const approxEnd = new Date(`${dateKey}T23:59:59.999Z`);
+  try {
+    // Compute timezone offset in minutes relative to UTC for the given date
+    const utcStr = approxStart.toLocaleString("en-US", { timeZone: "UTC" });
+    const tzStr = approxStart.toLocaleString("en-US", { timeZone: timezone });
+    const offsetMs = new Date(tzStr).getTime() - new Date(utcStr).getTime();
+    return {
+      start: new Date(approxStart.getTime() - offsetMs),
+      end: new Date(approxEnd.getTime() - offsetMs),
+    };
+  } catch {
+    return { start: approxStart, end: approxEnd };
+  }
+}
+
+function isTaskForToday(task: any, todayKey: string, timezone = "Asia/Kolkata"): boolean {
+  const taskKey = task.dueDateKey || (task.dueAt ? toDateKeyInTimezone(task.dueAt, timezone) : null);
+  if (taskKey) {
+    return taskKey === todayKey;
+  }
+
+  // Undated tasks: include active tasks, tasks created today, or tasks completed today
+  const status = task.status === "pending" ? "todo" : task.status;
+  if (status === "todo" || status === "in_progress") {
+    return true;
+  }
+  if (task.createdAt && toDateKeyInTimezone(task.createdAt, timezone) === todayKey) {
+    return true;
+  }
+  if (task.completedAt && toDateKeyInTimezone(task.completedAt, timezone) === todayKey) {
+    return true;
+  }
+  return false;
 }
 
 function normalizeDoc(doc: any): ITask {
@@ -68,6 +115,8 @@ export class TaskRepository {
     const db = await connectToDatabase();
     if (db) {
       const query: any = { userId };
+      const andConditions: any[] = [];
+      const todayBounds = getTimezoneUtcBounds(todayKey, timezone);
 
       // Status filter
       if (filters.status && filters.status !== "all") {
@@ -96,7 +145,7 @@ export class TaskRepository {
       // Search filter
       if (filters.search) {
         const regex = { $regex: escapeRegex(filters.search), $options: "i" };
-        query.$or = [{ title: regex }, { description: regex }, { tags: regex }];
+        andConditions.push({ $or: [{ title: regex }, { description: regex }, { tags: regex }] });
       }
 
       // Custom date range filter
@@ -110,29 +159,39 @@ export class TaskRepository {
       if (filters.view) {
         switch (filters.view) {
           case "today":
-            query.$or = [
-              { dueDateKey: todayKey },
-              {
-                dueAt: {
-                  $gte: new Date(`${todayKey}T00:00:00.000Z`),
-                  $lte: new Date(`${todayKey}T23:59:59.999Z`),
+            andConditions.push({
+              $or: [
+                { dueDateKey: todayKey },
+                { dueAt: { $gte: todayBounds.start, $lte: todayBounds.end } },
+                {
+                  dueDateKey: null,
+                  dueAt: null,
+                  $or: [
+                    { status: { $in: ["todo", "in_progress", "pending"] } },
+                    { createdAt: { $gte: todayBounds.start, $lte: todayBounds.end } },
+                    { completedAt: { $gte: todayBounds.start, $lte: todayBounds.end } },
+                  ],
                 },
-              },
-            ];
+              ],
+            });
             break;
           case "upcoming":
             query.status = { $nin: ["completed", "cancelled"] };
-            query.$or = [
-              { dueDateKey: { $gt: todayKey } },
-              { dueAt: { $gt: new Date(`${todayKey}T23:59:59.999Z`) } },
-            ];
+            andConditions.push({
+              $or: [
+                { dueDateKey: { $gt: todayKey } },
+                { dueAt: { $gt: todayBounds.end } },
+              ],
+            });
             break;
           case "overdue":
             query.status = { $nin: ["completed", "cancelled"] };
-            query.$or = [
-              { dueDateKey: { $lt: todayKey } },
-              { dueAt: { $lt: new Date(`${todayKey}T00:00:00.000Z`) } },
-            ];
+            andConditions.push({
+              $or: [
+                { dueDateKey: { $lt: todayKey } },
+                { dueAt: { $lt: todayBounds.start } },
+              ],
+            });
             break;
           case "in_progress":
             query.status = "in_progress";
@@ -144,6 +203,10 @@ export class TaskRepository {
           default:
             break;
         }
+      }
+
+      if (andConditions.length > 0) {
+        query.$and = andConditions;
       }
 
       const sortField = filters.sortBy || "createdAt";
@@ -217,10 +280,7 @@ export class TaskRepository {
     if (filters.view) {
       switch (filters.view) {
         case "today":
-          list = list.filter((t) => {
-            const key = t.dueDateKey || (t.dueAt ? t.dueAt.split("T")[0] : null);
-            return key === todayKey;
-          });
+          list = list.filter((t) => isTaskForToday(t, todayKey, timezone));
           break;
         case "upcoming":
           list = list.filter((t) => {
@@ -385,6 +445,8 @@ export class TaskRepository {
       }
       if (input.completedAt !== undefined) {
         updateData.completedAt = input.completedAt ? new Date(input.completedAt) : null;
+      } else if (input.status !== undefined) {
+        updateData.completedAt = input.status === "completed" ? new Date() : null;
       }
       if (input.subtasks !== undefined) {
         updateData.subtasks = input.subtasks.map((s) => ({
@@ -415,6 +477,12 @@ export class TaskRepository {
     const updatePayload: any = { ...input };
     delete updatePayload.userId;
     delete updatePayload._id;
+
+    if (input.completedAt !== undefined) {
+      updatePayload.completedAt = input.completedAt || null;
+    } else if (input.status !== undefined) {
+      updatePayload.completedAt = input.status === "completed" ? new Date().toISOString() : null;
+    }
 
     if (input.subtasks) {
       updatePayload.subtasks = input.subtasks.map((s) => ({
@@ -502,7 +570,7 @@ export class TaskRepository {
     const db = await connectToDatabase();
     if (db) {
       const allUserTasks = await TaskModel.find({ userId })
-        .select("status dueDateKey dueAt")
+        .select("status dueDateKey dueAt createdAt completedAt")
         .lean()
         .exec();
 
@@ -516,7 +584,7 @@ export class TaskRepository {
 
       for (const t of allUserTasks) {
         const status = t.status === "pending" ? "todo" : t.status;
-        const taskKey = t.dueDateKey || (t.dueAt ? new Date(t.dueAt).toISOString().split("T")[0] : null);
+        const taskKey = t.dueDateKey || (t.dueAt ? toDateKeyInTimezone(t.dueAt, timezone) : null);
 
         if (status === "completed") {
           totalCompleted++;
@@ -530,7 +598,7 @@ export class TaskRepository {
           }
         }
 
-        if (taskKey === todayKey) {
+        if (isTaskForToday(t, todayKey, timezone)) {
           todayTasks++;
           if (status === "completed") {
             todayCompleted++;
@@ -567,7 +635,7 @@ export class TaskRepository {
 
     for (const t of userTasks) {
       const status = t.status === "pending" ? "todo" : t.status;
-      const taskKey = t.dueDateKey || (t.dueAt ? t.dueAt.split("T")[0] : null);
+      const taskKey = t.dueDateKey || (t.dueAt ? toDateKeyInTimezone(t.dueAt, timezone) : null);
 
       if (status === "completed") {
         totalCompleted++;
@@ -581,7 +649,7 @@ export class TaskRepository {
         }
       }
 
-      if (taskKey === todayKey) {
+      if (isTaskForToday(t, todayKey, timezone)) {
         todayTasks++;
         if (status === "completed") {
           todayCompleted++;

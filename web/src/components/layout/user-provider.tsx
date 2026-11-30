@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { IUser } from "@/types";
+import { getMeAction, updateMeAction } from "@/app/actions/auth.actions";
 
 interface UserContextType {
   user: IUser | null;
@@ -38,10 +39,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/me", { cache: "no-store" });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success && json.data) {
-        setUser(json.data);
+      const data = await getMeAction();
+      if (data) {
+        setUser(data);
       }
     } catch {
       // keep existing state on transient error
@@ -55,17 +55,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const updateProfile = useCallback(async (patch: Partial<IUser>): Promise<IUser> => {
-    const res = await fetch("/api/v1/me", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+    const data = await updateMeAction({
+      name: patch.name,
+      email: patch.email,
+      avatarUrl: patch.avatarUrl,
+      timezone: patch.timezone,
+      theme: patch.theme,
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.success || !json.data) {
-      throw new Error(json.error || "Failed to update profile");
-    }
-    setUser(json.data);
-    return json.data;
+    setUser(data);
+    return data;
   }, []);
 
   const initials = useMemo(() => computeInitials(user?.name, user?.email), [user?.name, user?.email]);

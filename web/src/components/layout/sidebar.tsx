@@ -76,8 +76,9 @@ export function Sidebar({
             collapsed && "justify-center w-full"
           )}
         >
-          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-md shadow-primary/25 transition-transform group-hover:scale-105 shrink-0">
-            <Layers className="h-4 w-4" />
+          <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md shadow-rose-500/20 border border-rose-500/25 transition-transform group-hover:scale-105 shrink-0 bg-[#090d16]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="DayFlow" className="h-full w-full object-cover" />
           </div>
           {!collapsed && (
             <div className="flex flex-col truncate">

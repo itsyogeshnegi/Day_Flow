@@ -15,6 +15,8 @@ export function useEventMutations() {
     queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEYS.events() });
     queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });
+    queryClient.invalidateQueries({ queryKey: ["today"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
   };
 
   const createMutation = useMutation({

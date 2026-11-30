@@ -17,6 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
+import {
+  listAdminUsersAction,
+  createAdminUserAction,
+  resetAdminUserPasswordAction,
+  deleteAdminUserAction,
+} from "@/app/actions/admin.actions";
 
 interface ManagedAccount {
   _id: string;
@@ -48,11 +54,8 @@ export function AdminAccountManager({ currentUserId }: { currentUserId: string }
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/v1/admin/users", { cache: "no-store" });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
-        setAccounts(json.data || []);
-      }
+      const data = await listAdminUsersAction();
+      setAccounts(data || []);
     } catch {
       toast({ title: "Failed to load accounts", type: "error" });
     } finally {
@@ -78,37 +81,28 @@ export function AdminAccountManager({ currentUserId }: { currentUserId: string }
     e.preventDefault();
     setCreating(true);
     try {
-      const res = await fetch("/api/v1/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-          role: "user",
-        }),
+      const created = await createAdminUserAction({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role: "user",
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
-        toast({
-          title: "Could not create account",
-          description: json.error || "Please check the fields.",
-          type: "error",
-        });
-        return;
-      }
 
       toast({
         title: "Account created",
-        description: `${json.data.email} can now sign in to DayFlow.`,
+        description: `${created.email} can now sign in to DayFlow.`,
         type: "success",
       });
       setName("");
       setEmail("");
       setPassword("");
       await loadAccounts();
-    } catch {
-      toast({ title: "Network error", type: "error" });
+    } catch (err: any) {
+      toast({
+        title: "Could not create account",
+        description: err?.message || "Please check the fields.",
+        type: "error",
+      });
     } finally {
       setCreating(false);
     }
@@ -120,16 +114,7 @@ export function AdminAccountManager({ currentUserId }: { currentUserId: string }
       return;
     }
     try {
-      const res = await fetch(`/api/v1/admin/users/${resetTarget.userId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: newResetPassword }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
-        toast({ title: "Reset failed", description: json.error, type: "error" });
-        return;
-      }
+      await resetAdminUserPasswordAction(resetTarget.userId, newResetPassword);
       toast({
         title: "Password updated",
         description: `Updated credentials for ${resetTarget.email}.`,
@@ -138,27 +123,20 @@ export function AdminAccountManager({ currentUserId }: { currentUserId: string }
       setResetTarget(null);
       setNewResetPassword("");
       await loadAccounts();
-    } catch {
-      toast({ title: "Network error", type: "error" });
+    } catch (err: any) {
+      toast({ title: "Reset failed", description: err?.message, type: "error" });
     }
   };
 
   const handleDeleteAccount = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/v1/admin/users/${deleteTarget.userId}`, {
-        method: "DELETE",
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
-        toast({ title: "Delete failed", description: json.error, type: "error" });
-        return;
-      }
+      await deleteAdminUserAction(deleteTarget.userId);
       toast({ title: "Account deleted", type: "info" });
       setDeleteTarget(null);
       await loadAccounts();
-    } catch {
-      toast({ title: "Network error", type: "error" });
+    } catch (err: any) {
+      toast({ title: "Delete failed", description: err?.message, type: "error" });
     }
   };
 
