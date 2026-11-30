@@ -100,7 +100,7 @@ export function QuestionCard({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0.5 shrink-0">
             <Button
               type="button"
               variant="ghost"

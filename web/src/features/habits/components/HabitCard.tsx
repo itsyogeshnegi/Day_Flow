@@ -137,7 +137,7 @@ export function HabitCard({
           {scheduleText}
         </span>
 
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           {isPending && (
             <>
               <Button

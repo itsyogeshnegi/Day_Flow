@@ -119,7 +119,7 @@ export function NoteCard({
           </div>
 
           {/* Quick actions (Pin, Bookmark, Menu) */}
-          <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
             <Button
               type="button"
               variant="ghost"

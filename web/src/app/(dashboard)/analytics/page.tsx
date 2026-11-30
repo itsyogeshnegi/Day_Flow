@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function AnalyticsPage() {
   return (
-    <div className="container mx-auto px-4 py-6 max-w-7xl">
+    <div className="w-full">
       <AnalyticsDashboard />
     </div>
   );

@@ -55,7 +55,7 @@ export function NotificationCenter() {
         </button>
       }
     >
-      <div className="w-80 sm:w-96 p-0 divide-y divide-border/60">
+      <div className="w-[calc(100vw-2rem)] max-w-sm sm:w-96 p-0 divide-y divide-border/60">
         {/* Header */}
         <div className="p-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2">

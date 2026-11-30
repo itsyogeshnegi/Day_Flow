@@ -79,7 +79,7 @@ export const AnalyticsFilters: React.FC<AnalyticsFiltersProps> = ({
     <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         {/* Period Selector Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none -mx-1 px-1 max-w-full">
           {PERIOD_OPTIONS.map((opt) => {
             const isSelected = period === opt.value;
             return (
@@ -87,9 +87,9 @@ export const AnalyticsFilters: React.FC<AnalyticsFiltersProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onPeriodChange(opt.value)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 ${
                   isSelected
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                     : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >

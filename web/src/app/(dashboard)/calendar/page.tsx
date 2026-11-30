@@ -205,7 +205,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-5.5rem)] space-y-3">
+    <div className="flex flex-col h-[calc(100dvh-5rem)] min-h-[500px] space-y-3">
       {/* Calendar Header with Navigation and Filters */}
       <CalendarHeader
         currentDate={currentDate}
@@ -224,7 +224,7 @@ export default function CalendarPage() {
       />
 
       {/* Main Calendar View Area */}
-      <div className="flex-1 min-h-0 relative">
+      <div className="flex-1 min-h-0 relative overflow-y-auto">
         {isLoading && (
           <div className="absolute top-2 right-4 z-30 bg-background/80 backdrop-blur-xs px-2.5 py-1 rounded-md text-[11px] font-medium text-muted-foreground border border-border shadow-xs animate-pulse">
             Syncing calendar...
