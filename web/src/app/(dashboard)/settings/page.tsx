@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useTheme } from "@/components/layout/theme-provider";
 import { useUserProfile } from "@/components/layout/user-provider";
+
+const AdminAccountManager = dynamic(
+  () => import("@/features/settings/components/AdminAccountManager").then((m) => m.AdminAccountManager),
+  { ssr: false }
+);
 import {
   User,
   Moon,
@@ -322,6 +328,10 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {user?.role === "admin" && user?.email?.toLowerCase() === "yyogesh.singh.negi@gmail.com" && (
+        <AdminAccountManager currentUserId={user.userId} />
+      )}
     </div>
   );
 }

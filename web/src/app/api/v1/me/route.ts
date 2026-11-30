@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     const db = await connectToDatabase();
     if (db) {
       let dbUser: any = await UserModel.findOne({ userId: user.userId })
-        .select("-passwordHash")
+        .select("-passwordHash -adminProvisionedPasswordEnc")
         .lean();
       if (!dbUser) {
         const created = await UserModel.create({
@@ -133,7 +133,7 @@ export async function PATCH(req: NextRequest) {
         { $set: updateData, $setOnInsert: setOnInsert },
         { new: true, upsert: true }
       )
-        .select("-passwordHash")
+        .select("-passwordHash -adminProvisionedPasswordEnc")
         .lean();
       return NextResponse.json({ success: true, data: updated });
     }

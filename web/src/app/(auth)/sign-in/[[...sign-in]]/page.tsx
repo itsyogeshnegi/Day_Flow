@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
 import { Layers, Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
@@ -149,16 +148,6 @@ export default function SignInPage() {
                 {!loading && <ArrowRight className="h-4 w-4" />}
               </Button>
             </form>
-
-            <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-              <span>New to DayFlow?</span>
-              <Link
-                href="/sign-up"
-                className="font-semibold text-primary hover:underline"
-              >
-                Create an account
-              </Link>
-            </div>
           </div>
         )}
 
