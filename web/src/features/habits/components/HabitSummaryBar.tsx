@@ -22,14 +22,14 @@ export function HabitSummaryBar({
     <div className="bg-card p-4 sm:p-5 rounded-xl border border-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       {/* Left: Progress info */}
       <div className="space-y-1.5 flex-1 min-w-0">
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             <span className="font-bold text-foreground">Today&apos;s Discipline</span>
-            <span className="text-muted-foreground font-medium">
+            <span className="text-muted-foreground font-medium text-[11px] truncate">
               ({totalCompleted} of {totalScheduled} completed)
             </span>
           </div>
-          <span className="font-bold text-primary">{progressPercentage}%</span>
+          <span className="font-bold text-primary shrink-0">{progressPercentage}%</span>
         </div>
 
         {/* Smooth Progress Bar */}

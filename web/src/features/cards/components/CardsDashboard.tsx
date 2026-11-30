@@ -215,15 +215,15 @@ export function CardsDashboard() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none -mx-1 px-1">
           {(["all", "credit", "debit", "virtual", "prepaid"] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTypeFilter(t)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border shrink-0 ${
                 typeFilter === t
-                  ? "bg-primary text-primary-foreground border-primary"
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
                   : "bg-card text-muted-foreground border-border hover:text-foreground"
               }`}
             >
@@ -261,7 +261,7 @@ export function CardsDashboard() {
               <div key={card._id} className="space-y-2.5">
                 {/* Visual Bank Card */}
                 <div
-                  className="relative rounded-2xl p-5 text-white shadow-lg overflow-hidden flex flex-col justify-between min-h-[205px]"
+                  className="relative rounded-2xl p-4 sm:p-5 text-white shadow-lg overflow-hidden flex flex-col justify-between min-h-[190px] sm:min-h-[205px]"
                   style={{
                     background: `linear-gradient(135deg, ${card.color || "#4F46E5"} 0%, #090d16 100%)`,
                   }}
@@ -285,15 +285,15 @@ export function CardsDashboard() {
                         )}
                       </p>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold uppercase tracking-wider shrink-0">
                       {card.cardType} • {card.network}
                     </span>
                   </div>
 
                   {/* Card Number Row */}
-                  <div className="my-4 relative z-10">
+                  <div className="my-3 sm:my-4 relative z-10">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-mono text-base sm:text-lg font-semibold tracking-wider text-white">
+                      <p className="font-mono text-sm sm:text-lg font-semibold tracking-wide sm:tracking-wider text-white truncate min-w-0">
                         {formatGroupedCardNumber(card.cardNumber, isRevealed)}
                       </p>
                       <div className="flex items-center gap-1 shrink-0">

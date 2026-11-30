@@ -151,7 +151,7 @@ export default function HabitsPage() {
       {/* Navigation Tabs & Filters Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 border border-border bg-muted/40 p-1 rounded-xl text-xs overflow-x-auto">
+        <div className="flex items-center gap-1 border border-border bg-muted/40 p-1 rounded-xl text-xs overflow-x-auto scrollbar-none -mx-1 px-1 max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab("today")}

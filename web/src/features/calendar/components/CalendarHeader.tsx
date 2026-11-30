@@ -78,12 +78,12 @@ export function CalendarHeader({
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border/60">
       {/* Left: Navigation and Title */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground min-w-[200px]">
+      <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 min-w-0">
+        <h2 className="text-base sm:text-xl font-bold tracking-tight text-foreground truncate min-w-0">
           {title}
         </h2>
 
-        <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/60">
+        <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/60 shrink-0">
           <Button
             variant="ghost"
             size="icon"

@@ -64,13 +64,12 @@ export function TimerProgressRing({
   const currentMode = MODE_CONFIG[mode];
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-4">
+    <div className="relative flex flex-col items-center justify-center p-2 sm:p-4 max-w-full">
       {/* SVG Ring */}
-      <div className="relative flex items-center justify-center">
+      <div className="relative flex items-center justify-center w-64 h-64 sm:w-80 sm:h-80 max-w-full">
         <svg
-          width={size}
-          height={size}
-          className="transform -rotate-90 drop-shadow-md transition-all duration-300"
+          viewBox={`0 0 ${size} ${size}`}
+          className="w-full h-full transform -rotate-90 drop-shadow-md transition-all duration-300"
         >
           {/* Background circle track */}
           <circle
@@ -98,15 +97,15 @@ export function TimerProgressRing({
         </svg>
 
         {/* Center content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 select-none">
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 sm:p-6 select-none">
           {/* Mode Pill */}
-          <div className="flex items-center gap-1.5 mb-2">
+          <div className="flex items-center gap-1.5 mb-1.5 sm:mb-2">
             <span className="p-1 rounded-full bg-background/80 shadow-sm border border-border/60">
               {currentMode.icon}
             </span>
             <Badge
               variant="outline"
-              className="text-xs font-semibold tracking-wide uppercase px-2.5 py-0.5"
+              className="text-xs font-semibold tracking-wide uppercase px-2 sm:px-2.5 py-0.5"
             >
               {currentMode.label}
             </Badge>
@@ -114,7 +113,7 @@ export function TimerProgressRing({
 
           {/* Large Countdown */}
           <span
-            className="text-6xl sm:text-7xl font-extrabold tracking-tight font-mono text-foreground drop-shadow-sm"
+            className="text-4xl sm:text-6xl font-extrabold tracking-tight font-mono text-foreground drop-shadow-sm"
             aria-live="polite"
           >
             {formattedTime}

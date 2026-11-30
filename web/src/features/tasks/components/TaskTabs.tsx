@@ -66,7 +66,7 @@ export function TaskTabs({ currentView, onSelectView, summary }: TaskTabsProps) 
   ];
 
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-b border-border/60">
+    <div className="-mx-1 px-1 flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none border-b border-border/60 max-w-full">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = currentView === tab.id;
@@ -77,18 +77,18 @@ export function TaskTabs({ currentView, onSelectView, summary }: TaskTabsProps) 
             type="button"
             onClick={() => onSelectView(tab.id)}
             className={cn(
-              "flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap select-none",
+              "flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap select-none shrink-0",
               isActive
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
             )}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-3.5 w-3.5 shrink-0" />
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count > 0 && (
               <span
                 className={cn(
-                  "ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold leading-tight",
+                  "ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold leading-tight shrink-0",
                   isActive
                     ? "bg-primary-foreground/20 text-primary-foreground"
                     : tab.badgeVariant === "destructive"

@@ -125,10 +125,10 @@ export default function TodayDashboardPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* 1. Header Section */}
-      <div className="rounded-2xl border border-border/80 bg-gradient-to-r from-primary/10 via-background to-secondary/30 p-6 shadow-sm">
+      <div className="rounded-2xl border border-border/80 bg-gradient-to-r from-primary/10 via-background to-secondary/30 p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                 {greeting}, {firstName}
               </span>
@@ -136,32 +136,32 @@ export default function TodayDashboardPage() {
                 <Sparkles className="h-3 w-3 mr-1" /> Peak Focus
               </span>
             </div>
-            <p className="text-xs text-muted-foreground font-medium">
+            <p className="text-xs text-muted-foreground font-medium line-clamp-2 sm:line-clamp-none">
               {todayFormatted} • Focus on high-leverage engineering decisions today.
             </p>
           </div>
 
           {/* Daily Completion Meter & Quick Add */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto shrink-0">
             <Button
               onClick={() => setCreateTaskOpen(true)}
               size="sm"
-              className="gap-1.5 shadow-sm"
+              className="gap-1.5 shadow-sm h-9 w-full sm:w-auto justify-center"
             >
               <Plus className="h-4 w-4" />
               <span>Quick Task</span>
             </Button>
 
-            <div className="flex items-center gap-4 bg-card/90 backdrop-blur px-5 py-2.5 rounded-xl border border-border/80 shadow-sm">
-              <div className="text-right">
+            <div className="flex items-center justify-between sm:justify-start gap-3 bg-card/90 backdrop-blur px-3.5 sm:px-4 py-2 rounded-xl border border-border/80 shadow-sm w-full sm:w-auto">
+              <div className="text-left sm:text-right min-w-0">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                   Daily Completion
                 </span>
-                <span className="text-sm font-bold text-foreground">
+                <span className="text-sm font-bold text-foreground truncate block">
                   {totalToday > 0 ? `${progressPercent}% Completed` : "Ready to plan"}
                 </span>
               </div>
-              <ProgressRing value={progressPercent} size={42} strokeWidth={4}>
+              <ProgressRing value={progressPercent} size={42} strokeWidth={4} className="shrink-0">
                 <span className="text-[10px] font-bold text-foreground">
                   {completedToday}/{totalToday}
                 </span>
@@ -172,72 +172,99 @@ export default function TodayDashboardPage() {
       </div>
 
       {/* 2. Daily Overview Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Tasks Completed */}
-        <Card className="hover:border-primary/40 transition-colors">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
+          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
+            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
+              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Tasks Completed
               </p>
-              <p className="text-2xl font-extrabold text-foreground mt-1 tracking-tight">
+              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+              </div>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
                 {completedToday}{" "}
                 <span className="text-xs font-normal text-muted-foreground">
                   / {totalToday}
                 </span>
               </p>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
+                {pendingActions} active remaining
+              </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Pending Actions */}
-        <Card className="hover:border-primary/40 transition-colors">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
+          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
+            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
+              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Pending Tasks
               </p>
-              <p className="text-2xl font-extrabold text-foreground mt-1 tracking-tight">
+              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <Clock className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+              </div>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
                 {pendingActions}
               </p>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Clock className="h-5 w-5" />
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
+                Tasks in queue
+              </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Habit Streaks */}
-        <Card className="hover:border-primary/40 transition-colors">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
+          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
+            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
+              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Daily Habits
               </p>
-              <p className="text-2xl font-extrabold text-foreground mt-1 tracking-tight">
-                {todayHabitsData?.totalCompleted ?? 0}/{todayHabitsData?.totalScheduled ?? 0}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  completed ({todayHabitsData?.progressPercentage ?? 0}%)
-                </span>
-              </p>
+              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                <Flame className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+              </div>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center">
-              <Flame className="h-5 w-5" />
+            <div>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
+                {todayHabitsData?.totalCompleted ?? 0}/{todayHabitsData?.totalScheduled ?? 0}
+              </p>
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
+                {todayHabitsData?.progressPercentage ?? 0}% completed
+              </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Overdue Alert or Focus Duration */}
-        <Card className="hover:border-primary/40 transition-colors">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
+          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
+            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
+              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 {summary && summary.overdueTasks > 0 ? "Overdue Tasks" : "Focus Duration"}
               </p>
-              <p className="text-2xl font-extrabold text-foreground mt-1 tracking-tight">
+              <div
+                className={`h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
+                  summary && summary.overdueTasks > 0
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-primary/10 text-primary"
+                }`}
+              >
+                {summary && summary.overdueTasks > 0 ? (
+                  <AlertCircle className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+                ) : (
+                  <Target className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+                )}
+              </div>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
                 {summary && summary.overdueTasks > 0 ? (
                   <span className="text-destructive">{summary.overdueTasks}</span>
                 ) : (
@@ -249,22 +276,9 @@ export default function TodayDashboardPage() {
                   </>
                 )}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {focusStats?.completedFocusSessionsToday ?? 0} sessions completed today
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
+                {focusStats?.completedFocusSessionsToday ?? 0} sessions today
               </p>
-            </div>
-            <div
-              className={`h-10 w-10 rounded-xl flex items-center justify-center ${
-                summary && summary.overdueTasks > 0
-                  ? "bg-destructive/10 text-destructive"
-                  : "bg-primary/10 text-primary"
-              }`}
-            >
-              {summary && summary.overdueTasks > 0 ? (
-                <AlertCircle className="h-5 w-5" />
-              ) : (
-                <Target className="h-5 w-5" />
-              )}
             </div>
           </CardContent>
         </Card>
@@ -276,17 +290,17 @@ export default function TodayDashboardPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Today's Priorities */}
           <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Target className="h-4 w-4 text-primary" />
-                  Today&apos;s Priority Deliverables
+                  <Target className="h-4 w-4 text-primary shrink-0" />
+                  <span className="truncate">Today&apos;s Priority Deliverables</span>
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-xs truncate">
                   High-leverage tasks requiring focus today
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3 self-end sm:self-auto shrink-0">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -388,19 +402,19 @@ export default function TodayDashboardPage() {
 
           {/* Habit Overview */}
           <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-orange-500" />
-                  Today&apos;s Habit Disciplines
+                  <Flame className="h-4 w-4 text-orange-500 shrink-0" />
+                  <span className="truncate">Today&apos;s Habit Disciplines</span>
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-xs truncate">
                   Daily habits: {todayHabitsData?.totalScheduled ?? 0} • Completed: {todayHabitsData?.totalCompleted ?? 0} • Pending: {todayHabitsData?.totalPending ?? 0} • Progress: {todayHabitsData?.progressPercentage ?? 0}%
                 </CardDescription>
               </div>
               <Link
                 href="/habits"
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 self-end sm:self-auto shrink-0"
               >
                 Manage habits
                 <ArrowRight className="h-3 w-3" />

@@ -175,7 +175,7 @@ export function FocusTimer({ tasks }: FocusTimerProps) {
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center rounded-3xl border border-border/80 bg-gradient-to-b from-card/90 via-card/50 to-background p-6 sm:p-10 shadow-lg backdrop-blur-md">
+    <div className="relative flex flex-col items-center justify-center rounded-3xl border border-border/80 bg-gradient-to-b from-card/90 via-card/50 to-background p-4 sm:p-8 md:p-10 shadow-lg backdrop-blur-md max-w-full">
       {/* Top Bar: Settings Button */}
       <div className="w-full flex items-center justify-between mb-4">
         <FocusModeSelector

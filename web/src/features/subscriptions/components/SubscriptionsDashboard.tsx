@@ -188,48 +188,48 @@ export function SubscriptionsDashboard() {
       />
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 space-y-1">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="p-3 sm:p-4 space-y-1 overflow-hidden min-w-0">
+          <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
             Monthly Spend
           </p>
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
             {formatCurrency(summary?.monthlyNormalizedSpend || 0, primaryCurrency)}
           </p>
-          <p className="text-[11px] text-muted-foreground">Normalized across cycles</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">Normalized across cycles</p>
         </Card>
 
-        <Card className="p-4 space-y-1">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="p-3 sm:p-4 space-y-1 overflow-hidden min-w-0">
+          <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
             Yearly Projection
           </p>
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
             {formatCurrency(summary?.yearlyProjectedSpend || 0, primaryCurrency)}
           </p>
-          <p className="text-[11px] text-muted-foreground">Estimated annual cost</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">Estimated annual cost</p>
         </Card>
 
-        <Card className="p-4 space-y-1">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Card className="p-3 sm:p-4 space-y-1 overflow-hidden min-w-0">
+          <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
             Active Plans
           </p>
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
             {summary?.totalActive || 0}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
             {summary?.totalPaused || 0} paused • {summary?.totalCancelled || 0} cancelled
           </p>
         </Card>
 
-        <Card className="p-4 space-y-1 border-amber-500/30 bg-amber-500/5">
-          <p className="text-[11px] font-semibold text-amber-500 uppercase tracking-wider flex items-center gap-1">
-            <Bell className="h-3.5 w-3.5" />
-            Due Within 7 Days
+        <Card className="p-3 sm:p-4 space-y-1 border-amber-500/30 bg-amber-500/5 overflow-hidden min-w-0">
+          <p className="text-[10px] sm:text-[11px] font-semibold text-amber-500 uppercase tracking-wider flex items-center gap-1 truncate">
+            <Bell className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Due Within 7 Days</span>
           </p>
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
             {summary?.upcomingWithin7Days || 0}
           </p>
-          <p className="text-[11px] text-muted-foreground">Upcoming renewal alerts</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">Upcoming renewal alerts</p>
         </Card>
       </div>
 
@@ -313,15 +313,15 @@ export function SubscriptionsDashboard() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none -mx-1 px-1">
           {(["all", "active", "trial", "paused", "cancelled"] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border shrink-0 ${
                 statusFilter === st
-                  ? "bg-primary text-primary-foreground border-primary"
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
                   : "bg-card text-muted-foreground border-border hover:text-foreground"
               }`}
             >

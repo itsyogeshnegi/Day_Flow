@@ -106,7 +106,7 @@ export default function TasksPage() {
           </div>
 
           {/* Add Task Button */}
-          <Button onClick={handleOpenCreate} className="gap-2">
+          <Button size="sm" onClick={handleOpenCreate} className="gap-1.5 h-8 shadow-sm">
             <Plus className="h-4 w-4" />
             <span>Add Task</span>
           </Button>

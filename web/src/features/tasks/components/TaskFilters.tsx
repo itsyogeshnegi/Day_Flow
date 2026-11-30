@@ -62,9 +62,9 @@ export function TaskFilters({
   })();
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 w-full">
       {/* Priority Filter */}
-      <div className="w-32">
+      <div className="w-full sm:w-32 min-w-0">
         <Select
           value={filters.priority}
           onChange={(e) => onPriorityChange(e.target.value)}
@@ -79,7 +79,7 @@ export function TaskFilters({
       </div>
 
       {/* Category Filter */}
-      <div className="w-32">
+      <div className="w-full sm:w-32 min-w-0">
         <Select
           value={filters.category}
           onChange={(e) => onCategoryChange(e.target.value)}
@@ -97,7 +97,7 @@ export function TaskFilters({
 
       {/* Status Filter (when viewing 'all' tab) */}
       {filters.view === "all" && (
-        <div className="w-32">
+        <div className="w-full sm:w-32 min-w-0">
           <Select
             value={filters.status}
             onChange={(e) => onStatusChange(e.target.value)}
@@ -113,7 +113,7 @@ export function TaskFilters({
       )}
 
       {/* Sort By */}
-      <div className="w-36 ml-auto">
+      <div className={filters.view === "all" ? "w-full sm:w-36 min-w-0 sm:ml-auto" : "w-full col-span-2 sm:col-span-1 sm:w-36 min-w-0 sm:ml-auto"}>
         <Select
           value={currentSortVal}
           onChange={handleSortCombined}
@@ -134,7 +134,7 @@ export function TaskFilters({
           variant="ghost"
           size="sm"
           onClick={onReset}
-          className="text-xs text-muted-foreground hover:text-foreground h-9 px-2.5"
+          className="col-span-2 sm:col-span-1 text-xs text-muted-foreground hover:text-foreground h-9 px-2.5 w-full sm:w-auto justify-center"
         >
           <RotateCcw className="h-3.5 w-3.5 mr-1" />
           Reset
