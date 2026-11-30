@@ -8,6 +8,7 @@ coverage/
 
 # Next.js
 web/.next/
+web/.next-verify/
 web/out/
 web/build/
 
