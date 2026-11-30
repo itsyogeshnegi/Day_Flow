@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import {
   Dialog,
   DialogHeader,
@@ -11,7 +12,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ISavedCard, CardNetwork, CardType } from "@/types";
-import { CreditCard, ShieldCheck } from "lucide-react";
+import { CreditCard, ShieldCheck, Camera, CheckCircle2 } from "lucide-react";
+import type { ScannedCardData } from "../utils/parseScannedCardText";
+
+const CardCameraScanner = dynamic(
+  () => import("./CardCameraScanner").then((m) => m.CardCameraScanner),
+  { ssr: false }
+);
 
 interface CardDialogProps {
   open: boolean;
@@ -66,10 +73,14 @@ export function CardDialog({
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setError(null);
+      setScannerOpen(false);
+      setScanNotice(null);
       if (initialData) {
         setNickname(initialData.nickname);
         setBankName(initialData.bankName);
@@ -111,6 +122,39 @@ export function CardDialog({
     if (detected !== "other") {
       setNetwork(detected);
     }
+  };
+
+  const handleCardScanned = (scanned: ScannedCardData) => {
+    if (scanned.cardNumber) {
+      handleNumberChange(scanned.cardNumber);
+    }
+    if (scanned.expiryMonth) {
+      setExpiryMonth(scanned.expiryMonth);
+    }
+    if (scanned.expiryYear) {
+      setExpiryYear(scanned.expiryYear);
+    }
+    if (scanned.cardholderName) {
+      setCardholderName(scanned.cardholderName);
+    }
+    if (scanned.bankName && !bankName.trim()) {
+      setBankName(scanned.bankName);
+    }
+    if (scanned.nickname && !nickname.trim()) {
+      setNickname(scanned.nickname);
+    }
+    if (scanned.network) {
+      setNetwork(scanned.network);
+    }
+    if (scanned.cardType) {
+      setCardType(scanned.cardType);
+    }
+    if (scanned.cvv) {
+      setCvv(scanned.cvv);
+    }
+    setScannerOpen(false);
+    setError(null);
+    setScanNotice("Card details auto-filled from camera scan. Please review before saving.");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -164,15 +208,43 @@ export function CardDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} className="sm:max-w-4xl">
       <DialogHeader className="mb-3">
-        <DialogTitle className="flex items-center gap-2">
-          <CreditCard className="h-4 w-4 text-primary" />
-          {initialData ? "Edit Saved Card" : "Save New Card"}
-        </DialogTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+          <DialogTitle className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-primary" />
+            {initialData ? "Edit Saved Card" : "Save New Card"}
+          </DialogTitle>
+          <Button
+            type="button"
+            variant={scannerOpen ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setScannerOpen((prev) => !prev)}
+            className="gap-1.5 text-xs h-8"
+          >
+            <Camera className="h-3.5 w-3.5 text-primary" />
+            {scannerOpen ? "Close Camera" : "Scan Card (Camera)"}
+          </Button>
+        </div>
         <DialogDescription className="flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
           <span>Card numbers & CVV are masked by default in your DayFlow vault.</span>
         </DialogDescription>
       </DialogHeader>
+
+      {scannerOpen && (
+        <div className="mb-3">
+          <CardCameraScanner
+            onScanned={handleCardScanned}
+            onClose={() => setScannerOpen(false)}
+          />
+        </div>
+      )}
+
+      {scanNotice && (
+        <div className="mb-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 font-medium flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{scanNotice}</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error && (
