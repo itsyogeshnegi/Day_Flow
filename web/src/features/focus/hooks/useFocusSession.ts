@@ -14,8 +14,8 @@ export function useActiveFocusSession() {
   return useQuery({
     queryKey: FOCUS_QUERY_KEYS.active(),
     queryFn: () => FocusApi.getActiveSession(),
-    staleTime: 5000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -23,7 +23,7 @@ export function useFocusSessionHistory(filter?: FocusQueryInput) {
   return useQuery({
     queryKey: FOCUS_QUERY_KEYS.history(filter),
     queryFn: () => FocusApi.getHistory(filter),
-    staleTime: 10000,
+    staleTime: 60_000,
   });
 }
 
@@ -31,7 +31,7 @@ export function useFocusStats() {
   return useQuery({
     queryKey: FOCUS_QUERY_KEYS.stats(),
     queryFn: () => FocusApi.getStats(),
-    staleTime: 10000,
+    staleTime: 60_000,
   });
 }
 

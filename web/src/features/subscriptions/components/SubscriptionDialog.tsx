@@ -190,9 +190,9 @@ export function SubscriptionDialog({
         )}
 
         {/* Row 1: Core Info & Pricing */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="space-y-1 lg:col-span-2 min-w-0">
-            <label className="text-xs font-semibold text-foreground">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div className="space-y-1.5 lg:col-span-2 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">
               Subscription Name <span className="text-destructive">*</span>
             </label>
             <Input
@@ -202,16 +202,16 @@ export function SubscriptionDialog({
               required
             />
           </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Provider</label>
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Provider</label>
             <Input
               placeholder="e.g. Amazon"
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
             />
           </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">
               Amount <span className="text-destructive">*</span>
             </label>
             <Input
@@ -224,8 +224,8 @@ export function SubscriptionDialog({
               required
             />
           </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Currency</label>
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Currency</label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
@@ -236,8 +236,8 @@ export function SubscriptionDialog({
               ))}
             </select>
           </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Cycle</label>
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Cycle</label>
             <select
               value={billingCycle}
               onChange={(e) => setBillingCycle(e.target.value as SubscriptionBillingCycle)}
@@ -250,98 +250,100 @@ export function SubscriptionDialog({
           </div>
         </div>
 
-        {/* Row 2: Dates & Reminders Side-by-Side on Desktop */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <Calendar className="h-3.5 w-3.5 text-primary" />
-              <span>Subscription Dates</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="space-y-1 min-w-0">
-                <label className="text-[11px] font-medium text-muted-foreground">
-                  Start Date <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={startDateKey}
-                  onChange={(e) => setStartDateKey(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1 min-w-0">
-                <label className="text-[11px] font-medium text-muted-foreground">
-                  Next Renewal <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={nextBillingDateKey}
-                  onChange={(e) => setNextBillingDateKey(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1 min-w-0">
-                <label className="text-[11px] font-medium text-muted-foreground">
-                  Expiry (Opt.)
-                </label>
-                <Input
-                  type="date"
-                  value={endDateKey}
-                  onChange={(e) => setEndDateKey(e.target.value)}
-                />
-              </div>
-            </div>
+        {/* Row 2: Subscription Dates (full width so date inputs & calendar icons never clip) */}
+        <div className="p-3.5 rounded-xl border border-border/70 bg-muted/20 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span>Subscription Dates</span>
           </div>
-
-          <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <Bell className="h-3.5 w-3.5 text-primary" />
-                <span>Renewal Reminders</span>
-              </div>
-              <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={reminderEnabled}
-                  onChange={(e) => setReminderEnabled(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="font-medium text-foreground">Enable Alerts</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[11px] font-medium text-muted-foreground leading-4">
+                Start Date <span className="text-destructive">*</span>
               </label>
+              <Input
+                type="date"
+                value={startDateKey}
+                onChange={(e) => setStartDateKey(e.target.value)}
+                className="text-xs px-2.5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-75 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
+                required
+              />
             </div>
-
-            {reminderEnabled ? (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {REMINDER_DAYS_OPTIONS.map((opt) => {
-                  const active = reminderDaysBefore.includes(opt.value);
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => toggleReminderDay(opt.value)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background text-muted-foreground border-border hover:text-foreground"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground pt-1">
-                Alerts are disabled for this subscription.
-              </p>
-            )}
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[11px] font-medium text-muted-foreground leading-4">
+                Next Renewal <span className="text-destructive">*</span>
+              </label>
+              <Input
+                type="date"
+                value={nextBillingDateKey}
+                onChange={(e) => setNextBillingDateKey(e.target.value)}
+                className="text-xs px-2.5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-75 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
+                required
+              />
+            </div>
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[11px] font-medium text-muted-foreground leading-4">
+                Expiry Date (Optional)
+              </label>
+              <Input
+                type="date"
+                value={endDateKey}
+                onChange={(e) => setEndDateKey(e.target.value)}
+                className="text-xs px-2.5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-75 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Row 3: Category, Status, Linked Card, Payment Label */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Category</label>
+        {/* Row 3: Renewal Reminders */}
+        <div className="p-3.5 rounded-xl border border-border/70 bg-muted/20 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+              <Bell className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span>Renewal Reminders</span>
+            </div>
+            <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={reminderEnabled}
+                onChange={(e) => setReminderEnabled(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span className="font-medium text-foreground">Enable Alerts</span>
+            </label>
+          </div>
+
+          {reminderEnabled ? (
+            <div className="flex flex-wrap gap-2">
+              {REMINDER_DAYS_OPTIONS.map((opt) => {
+                const active = reminderDaysBefore.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => toggleReminderDay(opt.value)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              Alerts are disabled for this subscription.
+            </p>
+          )}
+        </div>
+
+        {/* Row 4: Category, Status, Linked Card, Payment Label */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -353,8 +355,8 @@ export function SubscriptionDialog({
             </select>
           </div>
 
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Status</label>
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as SubscriptionStatus)}
@@ -367,10 +369,10 @@ export function SubscriptionDialog({
             </select>
           </div>
 
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-              Linked Card
+          <div className="space-y-1.5 min-w-0">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground leading-4">
+              <CreditCard className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <span>Linked Card</span>
             </label>
             <select
               value={cardId}
@@ -386,8 +388,8 @@ export function SubscriptionDialog({
             </select>
           </div>
 
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-foreground">Payment Label</label>
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-xs font-semibold text-foreground leading-4">Payment Label</label>
             <Input
               placeholder="e.g. HDFC Visa •••• 4821"
               value={paymentMethodLabel}

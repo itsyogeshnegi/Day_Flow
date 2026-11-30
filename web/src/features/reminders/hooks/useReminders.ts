@@ -17,11 +17,12 @@ export function useReminders() {
   const { toast } = useToast();
   const handledIds = useRef<Set<string>>(new Set());
 
-  // 1. Due reminders query - polls every 30 seconds
+  // 1. Due reminders query - polls every 5 minutes (no aggressive background polling)
   const { data: dueReminders = [] } = useQuery<IReminder[], Error>({
     queryKey: REMINDER_QUERY_KEYS.due(),
     queryFn: () => ReminderApiClient.getDueReminders(),
-    refetchInterval: 1000 * 30, // 30s polling
+    staleTime: 1000 * 60 * 5,
+    refetchInterval: 1000 * 60 * 5, // 5 min polling
     refetchIntervalInBackground: false, // Pauses when tab is hidden
   });
 
@@ -29,7 +30,7 @@ export function useReminders() {
   const { data: userReminders = [], isLoading } = useQuery<IReminder[], Error>({
     queryKey: REMINDER_QUERY_KEYS.list(),
     queryFn: () => ReminderApiClient.getUserReminders(30),
-    staleTime: 1000 * 30,
+    staleTime: 1000 * 60 * 5,
   });
 
   // 3. Acknowledge / Deliver mutation

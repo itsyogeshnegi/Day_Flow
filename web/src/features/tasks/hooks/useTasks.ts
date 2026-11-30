@@ -17,7 +17,7 @@ export function useTasks(params: Record<string, any> = {}) {
   return useQuery<GetTasksResponse, Error>({
     queryKey: TASK_QUERY_KEYS.list(params),
     queryFn: () => TaskApiClient.getTasks(params),
-    staleTime: 1000 * 30, // 30 seconds
+    staleTime: 1000 * 60, // 1 minute
   });
 }
 
@@ -33,6 +33,6 @@ export function useTaskSummary(timezone = "Asia/Kolkata") {
   return useQuery<ITaskSummary, Error>({
     queryKey: TASK_QUERY_KEYS.summary(timezone),
     queryFn: () => TaskApiClient.getTaskSummary(timezone),
-    staleTime: 1000 * 30, // 30 seconds
+    staleTime: 1000 * 60, // 1 minute
   });
 }

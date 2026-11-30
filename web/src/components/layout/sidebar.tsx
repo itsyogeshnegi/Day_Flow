@@ -149,6 +149,7 @@ export function Sidebar({
           const content = (
             <Link
               href={item.href}
+              prefetch={false}
               className={cn(
                 "flex items-center rounded-lg text-xs font-medium transition-all group relative",
                 collapsed

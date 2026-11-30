@@ -29,16 +29,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { IHabit, IEvent, IAnalyticsSummary } from "@/types";
 import { formatTime } from "@/lib/utils";
 import {
-  useTasks,
-  useTaskSummary,
   useTaskMutations,
 } from "@/features/tasks";
-import { useTodayHabits, useHabitMutations } from "@/features/habits";
-import { useActiveFocusSession, useFocusStats } from "@/features/focus";
-import { useRevisionSummary } from "@/features/notes";
+import { useHabitMutations } from "@/features/habits";
 import { useUserProfile } from "@/components/layout/user-provider";
-import { CalendarApiClient } from "@/features/calendar/services/calendar.api";
-import { AnalyticsApi } from "@/features/analytics/services/analytics.api";
+import { getTodayDashboardAction } from "@/app/actions/today.actions";
 
 const TaskDialog = dynamic(
   () => import("@/features/tasks/components/TaskDialog").then((m) => m.TaskDialog),
@@ -47,39 +42,32 @@ const TaskDialog = dynamic(
 
 export default function TodayDashboardPage() {
   const { firstName } = useUserProfile();
-  // TanStack Query task state
-  const { data: tasksData, isLoading: tasksLoading } = useTasks({ view: "today" });
-  const { data: summary, isLoading: summaryLoading } = useTaskSummary();
   const { completeTask, reopenTask } = useTaskMutations();
-
-  // TanStack Query habits state
-  const { data: todayHabitsData, isLoading: habitsLoading } = useTodayHabits();
   const { logHabit, undoLog, isLogging, isUndoing } = useHabitMutations();
-
-  // TanStack Query focus state
-  const { data: activeFocusData } = useActiveFocusSession();
-  const { data: focusStats } = useFocusStats();
-  const activeFocusSession = activeFocusData?.session || null;
-
-  // TanStack Query knowledge & revision state
-  const { data: revisionSummary, isLoading: revisionLoading } = useRevisionSummary();
 
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
-  // Cached secondary modules via TanStack Query (avoids waterfall & repeated refetches)
-  const { data: events = [], isLoading: eventsLoading } = useQuery<IEvent[]>({
-    queryKey: ["today", "events"],
-    queryFn: () => CalendarApiClient.getEvents(),
+  // Single batched Server Action for the entire Today dashboard (1 request instead of 8)
+  const { data: dashboard, isLoading: dashboardLoading } = useQuery({
+    queryKey: ["today", "dashboard"],
+    queryFn: () => getTodayDashboardAction(),
     staleTime: 60_000,
   });
 
-  const { data: analytics = null, isLoading: analyticsLoading } = useQuery<any>({
-    queryKey: ["today", "analytics-summary"],
-    queryFn: () => AnalyticsApi.getSummary(),
-    staleTime: 60_000,
-  });
+  const tasksData = dashboard?.tasksData;
+  const summary = dashboard?.taskSummary;
+  const todayHabitsData = dashboard?.todayHabits;
+  const activeFocusSession = dashboard?.activeFocus?.session || null;
+  const focusStats = dashboard?.focusStats;
+  const revisionSummary = dashboard?.revisionSummary;
+  const events: IEvent[] = dashboard?.events || [];
+  const analytics: any = dashboard?.analyticsSummary || null;
 
-  const secondaryLoading = eventsLoading || analyticsLoading;
+  const tasksLoading = dashboardLoading;
+  const summaryLoading = dashboardLoading;
+  const habitsLoading = dashboardLoading;
+  const revisionLoading = dashboardLoading;
+  const secondaryLoading = dashboardLoading;
 
   const rawTodayTasks = tasksData?.tasks || [];
   const todayTasks = [...rawTodayTasks].sort((a, b) => {
