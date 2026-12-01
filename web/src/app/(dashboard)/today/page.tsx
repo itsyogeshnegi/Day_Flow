@@ -39,6 +39,10 @@ const TaskDialog = dynamic(
   () => import("@/features/tasks/components/TaskDialog").then((m) => m.TaskDialog),
   { ssr: false }
 );
+const AiAssistantBar = dynamic(
+  () => import("@/features/ai/components/AiAssistantBar").then((m) => m.AiAssistantBar),
+  { ssr: false }
+);
 
 export default function TodayDashboardPage() {
   const router = useRouter();
@@ -168,6 +172,9 @@ export default function TodayDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Gemini AI Assistant Bar */}
+      <AiAssistantBar />
 
       {/* 2. Daily Overview Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">

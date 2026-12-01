@@ -6,9 +6,10 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Select } from "../ui/select";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Wand2, Loader2 } from "lucide-react";
 import { TaskPriority, TaskCategory } from "@/types";
 import { useTaskMutations } from "@/features/tasks";
+import { parseQuickAddWithAiAction } from "@/app/actions/ai.actions";
 
 interface QuickAddTaskDialogProps {
   open: boolean;
@@ -34,8 +35,46 @@ export function QuickAddTaskDialog({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [category, setCategory] = useState<TaskCategory>("work");
   const [dueAt, setDueAt] = useState("");
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiParsing, setAiParsing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const { createTask, isCreating } = useTaskMutations();
+
+  const handleAiFill = async () => {
+    if (!aiPrompt.trim() || aiParsing) return;
+    setAiParsing(true);
+    setAiError(null);
+    try {
+      const res = await parseQuickAddWithAiAction(aiPrompt, getLocalTodayKey());
+      if (!res.configured || !res.parsed) {
+        setAiError("Add GEMINI_API_KEY to web/.env.local to use AI Auto-Fill.");
+        return;
+      }
+      const p = res.parsed;
+      if (p.entityType === "task") {
+        setTitle(p.title);
+        setDescription(p.description || "");
+        setPriority(p.priority);
+        setCategory(p.category);
+        setDueAt(`${p.dueDateKey}T12:00`);
+      } else if (p.entityType === "interview") {
+        setTitle(`${p.companyName} — ${p.position} (${p.roundName})`);
+        setCategory("work");
+        setPriority("high");
+        setDueAt(`${p.interviewDateKey}T${p.interviewTime || "12:00"}`);
+      } else {
+        setTitle(p.name);
+        setCategory("finance");
+        setPriority("medium");
+        setDueAt(`${p.nextBillingDateKey}T10:00`);
+      }
+    } catch (err: any) {
+      setAiError(err.message || "Could not parse with Gemini.");
+    } finally {
+      setAiParsing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +119,34 @@ export function QuickAddTaskDialog({
         </DialogHeader>
 
         <div className="space-y-3.5 py-2">
+          <div className="p-2.5 rounded-lg border border-primary/25 bg-primary/5 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="AI Auto-Fill: e.g. Prep Redis caching tomorrow high priority..."
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                className="text-xs h-8 flex-1"
+                disabled={aiParsing || isCreating}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                onClick={handleAiFill}
+                disabled={aiParsing || !aiPrompt.trim() || isCreating}
+              >
+                {aiParsing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="h-3.5 w-3.5 text-primary" />
+                )}
+                <span>{aiParsing ? "..." : "AI Fill"}</span>
+              </Button>
+            </div>
+            {aiError && <p className="text-[11px] text-amber-500">{aiError}</p>}
+          </div>
+
           <div>
             <label className="text-xs font-semibold text-foreground block mb-1">
               Task Title <span className="text-destructive">*</span>

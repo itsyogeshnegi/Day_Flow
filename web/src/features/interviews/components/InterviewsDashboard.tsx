@@ -20,7 +20,12 @@ import {
   Video,
   MapPin,
   Phone,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { generateInterviewPrepAction } from "@/app/actions/ai.actions";
+import type { InterviewPrepResult } from "@/server/services/gemini.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -150,6 +155,38 @@ export function InterviewsDashboard() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const [prepTarget, setPrepTarget] = useState<IInterview | null>(null);
+  const [prepLoading, setPrepLoading] = useState(false);
+  const [prepResult, setPrepResult] = useState<InterviewPrepResult | null>(null);
+
+  const handleOpenPrep = async (item: IInterview) => {
+    setPrepTarget(item);
+    setPrepResult(null);
+    setPrepLoading(true);
+    try {
+      const res = await generateInterviewPrepAction(item._id);
+      if (!res.configured) {
+        toast({
+          title: "Gemini API Key missing",
+          description: "Add GEMINI_API_KEY to web/.env.local and restart the dev server.",
+          type: "info",
+        });
+        setPrepTarget(null);
+        return;
+      }
+      setPrepResult(res.prep);
+    } catch (err: any) {
+      toast({
+        title: "AI Prep failed",
+        description: err.message || "Could not generate interview prep.",
+        type: "error",
+      });
+      setPrepTarget(null);
+    } finally {
+      setPrepLoading(false);
+    }
+  };
 
   const handleSave = async (payload: Partial<IInterview>) => {
     if (editingItem) {
@@ -330,11 +367,10 @@ export function InterviewsDashboard() {
                   </div>
                   <Badge
                     variant="outline"
-                    className={`shrink-0 text-[10px] font-bold ${
-                      days === 0
-                        ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
-                        : "bg-primary/10 text-primary border-primary/30"
-                    }`}
+                    className={`shrink-0 text-[10px] font-bold ${days === 0
+                      ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
+                      : "bg-primary/10 text-primary border-primary/30"
+                      }`}
                   >
                     {days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days}d`}
                   </Badge>
@@ -363,11 +399,10 @@ export function InterviewsDashboard() {
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 ${
-                statusFilter === tab.id
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 ${statusFilter === tab.id
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                }`}
             >
               {tab.label}
             </button>
@@ -496,21 +531,20 @@ export function InterviewsDashboard() {
 
                     {isActive && (
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                          days < 0
-                            ? "bg-muted text-muted-foreground"
-                            : days === 0
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${days < 0
+                          ? "bg-muted text-muted-foreground"
+                          : days === 0
                             ? "bg-amber-500/15 text-amber-500"
                             : "bg-primary/10 text-primary"
-                        }`}
+                          }`}
                       >
                         {days < 0
                           ? `${Math.abs(days)}d ago`
                           : days === 0
-                          ? "Today"
-                          : days === 1
-                          ? "Tomorrow"
-                          : `In ${days}d`}
+                            ? "Today"
+                            : days === 1
+                              ? "Tomorrow"
+                              : `In ${days}d`}
                       </span>
                     )}
                   </div>
@@ -561,17 +595,30 @@ export function InterviewsDashboard() {
 
                 {/* Card Actions Footer */}
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setNextRoundTarget(item)}
-                    className="h-7 px-2.5 text-[11px] gap-1"
-                    title="Schedule next round"
-                  >
-                    <ArrowRight className="h-3 w-3" />
-                    Next Round
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setNextRoundTarget(item)}
+                      className="h-7 px-2.5 text-[11px] gap-1"
+                      title="Schedule next round"
+                    >
+                      <ArrowRight className="h-3 w-3" />
+                      Next Round
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenPrep(item)}
+                      className="h-7 px-2 text-[11px] gap-1 text-primary"
+                      title="Generate Gemini AI interview prep"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      AI Prep
+                    </Button>
+                  </div>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <Button
@@ -638,6 +685,93 @@ export function InterviewsDashboard() {
         variant="destructive"
         onConfirm={handleDelete}
       />
+
+      {/* Gemini AI Interview Prep Modal */}
+      <Dialog
+        open={!!prepTarget}
+        onOpenChange={(val) => {
+          if (!val) {
+            setPrepTarget(null);
+            setPrepResult(null);
+          }
+        }}
+        className="sm:max-w-2xl"
+      >
+        <DialogHeader className="mb-3">
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            AI Prep: {prepTarget?.companyName} — {prepTarget?.position}
+          </DialogTitle>
+          <DialogDescription>
+            {prepTarget?.currentRound || `Round ${prepTarget?.roundNumber}`} tailored preparation
+            plan powered by Gemini.
+          </DialogDescription>
+        </DialogHeader>
+
+        {prepLoading ? (
+          <div className="py-10 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <p className="text-xs">Generating tailored questions and checklist...</p>
+          </div>
+        ) : prepResult ? (
+          <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+                Key Focus Areas
+              </h4>
+              <ul className="space-y-1">
+                {prepResult.focusAreas.map((item, i) => (
+                  <li key={i} className="text-xs text-foreground flex items-start gap-2">
+                    <span className="text-primary font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-500">
+                Likely Interview Questions
+              </h4>
+              <ol className="space-y-1.5">
+                {prepResult.sampleQuestions.map((q, i) => (
+                  <li key={i} className="text-xs text-foreground flex items-start gap-2">
+                    <span className="text-indigo-500 font-bold">{i + 1}.</span>
+                    <span>{q}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-500">
+                Pre-Interview Checklist
+              </h4>
+              <ul className="space-y-1">
+                {prepResult.quickChecklist.map((c, i) => (
+                  <li key={i} className="text-xs text-foreground flex items-start gap-2">
+                    <span className="text-emerald-500 font-bold">✓</span>
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+
+        <DialogFooter className="mt-4 pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setPrepTarget(null);
+              setPrepResult(null);
+            }}
+          >
+            Close
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   );
 }
