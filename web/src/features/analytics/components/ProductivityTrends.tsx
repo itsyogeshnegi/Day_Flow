@@ -173,9 +173,15 @@ export const ProductivityTrends: React.FC<ProductivityTrendsProps> = ({
                 axisLine={false}
               />
               <Tooltip
-                content={({ active, payload, label }) => {
-                  if (active && payload && payload.length) {
-                    const row = payload[0].payload as IProductivityTrendItem & { label: string };
+                content={({
+                  active,
+                  payload,
+                }: {
+                  active?: boolean;
+                  payload?: readonly { payload?: IProductivityTrendItem & { label: string } }[];
+                }) => {
+                  if (active && payload && payload.length && payload[0]?.payload) {
+                    const row = payload[0].payload;
                     return (
                       <div className="rounded-xl border border-border bg-popover/95 p-3 text-popover-foreground shadow-lg backdrop-blur-sm text-xs space-y-1.5 min-w-[160px]">
                         <p className="font-semibold text-foreground border-b border-border/50 pb-1">

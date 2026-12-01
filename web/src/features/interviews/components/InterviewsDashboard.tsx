@@ -608,7 +608,7 @@ export function InterviewsDashboard() {
       {/* Add / Edit Interview Modal */}
       <InterviewDialog
         open={dialogOpen}
-        onOpenChange={(val) => {
+        onOpenChange={(val: boolean) => {
           setDialogOpen(val);
           if (!val) setEditingItem(null);
         }}
@@ -620,7 +620,7 @@ export function InterviewsDashboard() {
       <NextRoundDialog
         interview={nextRoundTarget}
         open={!!nextRoundTarget}
-        onOpenChange={(val) => {
+        onOpenChange={(val: boolean) => {
           if (!val) setNextRoundTarget(null);
         }}
         onAdvance={handleAdvanceRound}

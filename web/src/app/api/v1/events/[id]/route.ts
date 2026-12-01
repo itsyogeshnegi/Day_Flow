@@ -6,15 +6,16 @@ import { successResponse, errorResponse } from "@/server/utils/api-response";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const eventId = params.id;
+    const eventId = id;
     const event = await EventRepository.findById(user.userId, eventId);
     if (!event) {
       return errorResponse("Event not found", 404);
@@ -22,22 +23,23 @@ export async function GET(
 
     return successResponse(event);
   } catch (error: any) {
-    console.error(`GET /api/v1/events/${params.id} error:`, error);
+    console.error(`GET /api/v1/events/${id} error:`, error);
     return errorResponse(error.message || "Failed to fetch event", 500);
   }
 }
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const eventId = params.id;
+    const eventId = id;
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return errorResponse("Request body is required", 400);
@@ -62,22 +64,23 @@ export async function PATCH(
 
     return successResponse(updated);
   } catch (error: any) {
-    console.error(`PATCH /api/v1/events/${params.id} error:`, error);
+    console.error(`PATCH /api/v1/events/${id} error:`, error);
     return errorResponse(error.message || "Failed to update event", 500);
   }
 }
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const eventId = params.id;
+    const eventId = id;
     const deleted = await EventRepository.deleteEvent(user.userId, eventId);
     if (!deleted) {
       return errorResponse("Event not found", 404);
@@ -85,7 +88,7 @@ export async function DELETE(
 
     return successResponse({ deleted: true, message: "Event deleted successfully" });
   } catch (error: any) {
-    console.error(`DELETE /api/v1/events/${params.id} error:`, error);
+    console.error(`DELETE /api/v1/events/${id} error:`, error);
     return errorResponse(error.message || "Failed to delete event", 500);
   }
 }

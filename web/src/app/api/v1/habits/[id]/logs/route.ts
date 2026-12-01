@@ -7,9 +7,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -20,7 +21,7 @@ export async function GET(
     const from = searchParams.get("from") || undefined;
     const to = searchParams.get("to") || undefined;
 
-    const logs = await HabitService.getLogs(user.userId, params.id, { dateKey, from, to });
+    const logs = await HabitService.getLogs(user.userId, id, { dateKey, from, to });
     return NextResponse.json({ success: true, data: logs });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message || "Failed to get habit logs" }, { status: 500 });
@@ -29,9 +30,10 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -49,7 +51,7 @@ export async function POST(
       );
     }
 
-    const result = await HabitService.logHabit(user.userId, params.id, parsed.data);
+    const result = await HabitService.logHabit(user.userId, id, parsed.data);
     return NextResponse.json({ success: true, data: result }, { status: 200 });
   } catch (error: any) {
     const status = error.message && error.message.includes("Cannot record check-in") ? 400 : 500;

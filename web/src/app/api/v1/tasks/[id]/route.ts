@@ -6,15 +6,15 @@ import { successResponse, errorResponse } from "@/server/utils/api-response";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: taskId } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const taskId = params.id;
     if (!taskId) {
       return errorResponse("Task ID is required", 400);
     }
@@ -26,22 +26,22 @@ export async function GET(
 
     return successResponse(task);
   } catch (error: any) {
-    console.error(`GET /api/v1/tasks/${params.id} error:`, error);
+    console.error(`GET /api/v1/tasks/${taskId} error:`, error);
     return errorResponse(error.message || "Failed to fetch task", 500);
   }
 }
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: taskId } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const taskId = params.id;
     if (!taskId) {
       return errorResponse("Task ID is required", 400);
     }
@@ -71,22 +71,22 @@ export async function PATCH(
 
     return successResponse(updated);
   } catch (error: any) {
-    console.error(`PATCH /api/v1/tasks/${params.id} error:`, error);
+    console.error(`PATCH /api/v1/tasks/${taskId} error:`, error);
     return errorResponse(error.message || "Failed to update task", 500);
   }
 }
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: taskId } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const taskId = params.id;
     if (!taskId) {
       return errorResponse("Task ID is required", 400);
     }
@@ -98,7 +98,7 @@ export async function DELETE(
 
     return successResponse({ deleted: true, message: "Task deleted successfully" });
   } catch (error: any) {
-    console.error(`DELETE /api/v1/tasks/${params.id} error:`, error);
+    console.error(`DELETE /api/v1/tasks/${taskId} error:`, error);
     return errorResponse(error.message || "Failed to delete task", 500);
   }
 }

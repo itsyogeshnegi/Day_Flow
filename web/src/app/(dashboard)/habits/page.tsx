@@ -344,18 +344,18 @@ export default function HabitsPage() {
       {/* Habit Details Dialog (Heatmap & Stats) */}
       <HabitDetailDialog
         open={!!habitToDetail}
-        onOpenChange={(open) => !open && setHabitToDetail(null)}
+        onOpenChange={(open: boolean) => !open && setHabitToDetail(null)}
         habit={habitToDetail}
         onEdit={handleEdit}
         onArchive={handleArchive}
         onRestore={handleRestore}
-        onDelete={(h) => setHabitToDelete(h)}
+        onDelete={(h: IHabitWithStatus) => setHabitToDelete(h)}
       />
 
       {/* Habit Delete Confirmation Dialog */}
       <HabitDeleteDialog
         open={!!habitToDelete}
-        onOpenChange={(open) => !open && setHabitToDelete(null)}
+        onOpenChange={(open: boolean) => !open && setHabitToDelete(null)}
         habit={habitToDelete}
       />
     </div>

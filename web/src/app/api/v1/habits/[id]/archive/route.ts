@@ -6,15 +6,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const archived = await HabitService.archiveHabit(user.userId, params.id);
+    const archived = await HabitService.archiveHabit(user.userId, id);
     if (!archived) {
       return NextResponse.json({ success: false, error: "Habit not found" }, { status: 404 });
     }

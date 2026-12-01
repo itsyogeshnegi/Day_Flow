@@ -8,13 +8,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
-    const subscription = await SubscriptionRepository.findById(user.userId, params.id);
+    const subscription = await SubscriptionRepository.findById(user.userId, id);
     if (!subscription) return errorResponse("Subscription not found", 404);
 
     return successResponse(subscription);
@@ -26,9 +27,10 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
@@ -51,7 +53,7 @@ export async function PATCH(
 
     const updated = await SubscriptionRepository.updateSubscription(
       user.userId,
-      params.id,
+      id,
       parsed.data
     );
     if (!updated) return errorResponse("Subscription not found", 404);
@@ -65,15 +67,16 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
     const deleted = await SubscriptionRepository.deleteSubscription(
       user.userId,
-      params.id
+      id
     );
     if (!deleted) return errorResponse("Subscription not found", 404);
 

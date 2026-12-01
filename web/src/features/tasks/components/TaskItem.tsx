@@ -33,13 +33,14 @@ export function TaskItem({
   todayKey = new Date().toISOString().split("T")[0],
 }: TaskItemProps) {
   const { completeTask, reopenTask, updateTask, updateSubtask } = useTaskMutations();
+  const [nowMs] = React.useState(() => Date.now());
 
   const isCompleted = task.status === "completed";
   const isOverdue =
     !isCompleted &&
     task.status !== "cancelled" &&
     ((task.dueDateKey && task.dueDateKey < todayKey) ||
-      (task.dueAt && new Date(task.dueAt).getTime() < Date.now()));
+      (task.dueAt && new Date(task.dueAt).getTime() < nowMs));
 
   const handleToggle = async () => {
     if (isCompleted) {

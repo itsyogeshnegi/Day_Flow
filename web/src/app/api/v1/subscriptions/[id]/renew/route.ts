@@ -7,15 +7,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
     const updated = await SubscriptionRepository.advanceBillingCycle(
       user.userId,
-      params.id
+      id
     );
     if (!updated) return errorResponse("Subscription not found", 404);
 

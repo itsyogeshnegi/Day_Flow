@@ -570,7 +570,6 @@ const initialCards: ISavedCard[] = [
 ];
 
 declare global {
-  // eslint-disable-next-line no-var
   var __dayflow_memory_db__: InMemoryDb | undefined;
 }
 

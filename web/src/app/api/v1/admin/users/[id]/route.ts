@@ -15,9 +15,10 @@ const resetPasswordSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const adminCheck = await requireAdmin(req);
     if (!adminCheck.ok) {
       return NextResponse.json(
@@ -41,7 +42,7 @@ export async function PATCH(
     const db = await connectToDatabase();
     if (db) {
       const updated = await UserModel.findOneAndUpdate(
-        { userId: params.id },
+        { userId: id },
         { $set: { passwordHash, adminProvisionedPasswordEnc } },
         { new: true }
       )
@@ -67,7 +68,7 @@ export async function PATCH(
       );
     }
 
-    const memUser: any = memoryDb.users.find((u) => u.userId === params.id);
+    const memUser: any = memoryDb.users.find((u) => u.userId === id);
     if (!memUser) {
       return NextResponse.json(
         { success: false, error: "User not found" },
@@ -92,9 +93,10 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const adminCheck = await requireAdmin(req);
     if (!adminCheck.ok) {
       return NextResponse.json(
@@ -103,7 +105,7 @@ export async function DELETE(
       );
     }
 
-    if (params.id === adminCheck.user.userId) {
+    if (id === adminCheck.user.userId) {
       return NextResponse.json(
         { success: false, error: "Cannot delete your own primary admin account" },
         { status: 400, headers: { "Cache-Control": "no-store" } }
@@ -112,7 +114,7 @@ export async function DELETE(
 
     const db = await connectToDatabase();
     if (db) {
-      const target = await UserModel.findOne({ userId: params.id }).select("email").lean();
+      const target = await UserModel.findOne({ userId: id }).select("email").lean();
       if (!target) {
         return NextResponse.json(
           { success: false, error: "User not found" },
@@ -125,14 +127,14 @@ export async function DELETE(
           { status: 400, headers: { "Cache-Control": "no-store" } }
         );
       }
-      await UserModel.deleteOne({ userId: params.id }).exec();
+      await UserModel.deleteOne({ userId: id }).exec();
       return NextResponse.json(
         { success: true },
         { status: 200, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    memoryDb.users = memoryDb.users.filter((u) => u.userId !== params.id);
+    memoryDb.users = memoryDb.users.filter((u) => u.userId !== id);
     return NextResponse.json(
       { success: true },
       { status: 200, headers: { "Cache-Control": "no-store" } }

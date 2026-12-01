@@ -166,7 +166,7 @@ export default function TasksPage() {
       {/* Create / Edit Dialog */}
       <TaskDialog
         open={createDialogOpen || !!editingTask}
-        onOpenChange={(open) => {
+        onOpenChange={(open: boolean) => {
           if (!open) {
             setCreateDialogOpen(false);
             setEditingTask(null);
@@ -178,7 +178,7 @@ export default function TasksPage() {
       {/* Delete Confirmation Dialog */}
       <TaskDeleteDialog
         open={!!deletingTask}
-        onOpenChange={(open) => {
+        onOpenChange={(open: boolean) => {
           if (!open) setDeletingTask(null);
         }}
         task={deletingTask}

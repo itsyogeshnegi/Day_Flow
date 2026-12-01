@@ -6,15 +6,15 @@ import { successResponse, errorResponse } from "@/server/utils/api-response";
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string; subtaskId: string } }
+  { params }: { params: Promise<{ id: string; subtaskId: string }> }
 ) {
+  const { id: taskId, subtaskId } = await params;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const { id: taskId, subtaskId } = params;
     if (!taskId || !subtaskId) {
       return errorResponse("Task ID and Subtask ID are required", 400);
     }
@@ -46,7 +46,7 @@ export async function PATCH(
 
     return successResponse(updatedTask);
   } catch (error: any) {
-    console.error(`PATCH /api/v1/tasks/${params.id}/subtasks/${params.subtaskId} error:`, error);
+    console.error(`PATCH /api/v1/tasks/${taskId}/subtasks/${subtaskId} error:`, error);
     return errorResponse(error.message || "Failed to update subtask", 500);
   }
 }

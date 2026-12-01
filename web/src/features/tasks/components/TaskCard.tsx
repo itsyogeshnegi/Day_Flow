@@ -32,13 +32,14 @@ export function TaskCard({
   todayKey = new Date().toISOString().split("T")[0],
 }: TaskCardProps) {
   const { updateTask, completeTask, reopenTask } = useTaskMutations();
+  const [nowMs] = React.useState(() => Date.now());
 
   const isCompleted = task.status === "completed";
   const isOverdue =
     !isCompleted &&
     task.status !== "cancelled" &&
     ((task.dueDateKey && task.dueDateKey < todayKey) ||
-      (task.dueAt && new Date(task.dueAt).getTime() < Date.now()));
+      (task.dueAt && new Date(task.dueAt).getTime() < nowMs));
 
   const completedSubtasks = (task.subtasks || []).filter((s) => s.isCompleted).length;
   const totalSubtasks = (task.subtasks || []).length;

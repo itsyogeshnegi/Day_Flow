@@ -77,9 +77,9 @@ async function verifySessionTokenEdge(token: string | undefined): Promise<boolea
   }
 }
 
-const clerkProtectedMiddleware = clerkMiddleware((auth, req) => {
+const clerkProtectedMiddleware = clerkMiddleware(async (auth, req) => {
   if (!isPublicRoute(req)) {
-    auth().protect();
+    await auth.protect();
   }
 });
 

@@ -250,11 +250,11 @@ export default function CalendarPage() {
             currentDate={currentDate}
             selectedDate={selectedDate}
             entries={entries}
-            onSelectDate={(d) => {
+            onSelectDate={(d: Date) => {
               setSelectedDate(d);
               setCurrentDate(d);
             }}
-            onSelectEntry={(entry) => setDetailEntry(entry)}
+            onSelectEntry={(entry: ICalendarEntry) => setDetailEntry(entry)}
             onSelectSlot={handleSelectSlot}
           />
         )}
@@ -263,7 +263,7 @@ export default function CalendarPage() {
           <DayView
             currentDate={currentDate}
             entries={entries}
-            onSelectEntry={(entry) => setDetailEntry(entry)}
+            onSelectEntry={(entry: ICalendarEntry) => setDetailEntry(entry)}
             onSelectSlot={handleSelectSlot}
           />
         )}
@@ -281,17 +281,17 @@ export default function CalendarPage() {
       {/* Event / Task Detail Dialog */}
       <EventDetailDialog
         open={!!detailEntry}
-        onOpenChange={(open) => !open && setDetailEntry(null)}
+        onOpenChange={(open: boolean) => !open && setDetailEntry(null)}
         entry={detailEntry}
         onEdit={handleEditEntry}
-        onDelete={(entry) => setDeleteEntry(entry)}
+        onDelete={(entry: ICalendarEntry) => setDeleteEntry(entry)}
         onOpenTask={handleOpenTask}
       />
 
       {/* Event Delete Confirmation Dialog */}
       <EventDeleteDialog
         open={!!deleteEntry}
-        onOpenChange={(open) => !open && setDeleteEntry(null)}
+        onOpenChange={(open: boolean) => !open && setDeleteEntry(null)}
         event={deleteEntry}
       />
 

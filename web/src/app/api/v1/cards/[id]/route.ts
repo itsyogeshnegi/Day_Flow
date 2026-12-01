@@ -8,13 +8,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
-    const card = await CardRepository.findById(user.userId, params.id);
+    const card = await CardRepository.findById(user.userId, id);
     if (!card) return errorResponse("Card not found", 404);
 
     return successResponse(card);
@@ -26,9 +27,10 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
@@ -51,7 +53,7 @@ export async function PATCH(
 
     const updated = await CardRepository.updateCard(
       user.userId,
-      params.id,
+      id,
       parsed.data
     );
     if (!updated) return errorResponse("Card not found", 404);
@@ -65,13 +67,14 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
 
-    const deleted = await CardRepository.deleteCard(user.userId, params.id);
+    const deleted = await CardRepository.deleteCard(user.userId, id);
     if (!deleted) return errorResponse("Card not found", 404);
 
     return successResponse({ deleted: true });

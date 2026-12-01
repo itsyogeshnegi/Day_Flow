@@ -6,16 +6,14 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string; dateKey: string } }
+  { params }: { params: Promise<{ id: string; dateKey: string }> }
 ) {
   try {
+    const { id: habitId, dateKey } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
-
-    const habitId = params.id;
-    const dateKey = params.dateKey;
 
     const result = await HabitService.undoLog(user.userId, habitId, dateKey);
     return NextResponse.json({ success: true, data: result });

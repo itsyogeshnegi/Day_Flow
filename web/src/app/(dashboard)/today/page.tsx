@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -40,6 +41,7 @@ const TaskDialog = dynamic(
 );
 
 export default function TodayDashboardPage() {
+  const router = useRouter();
   const { firstName } = useUserProfile();
   const { completeTask, reopenTask } = useTaskMutations();
   const { logHabit, undoLog, isLogging, isUndoing } = useHabitMutations();
@@ -425,7 +427,7 @@ export default function TodayDashboardPage() {
                   title="No active habits scheduled for today"
                   description="Build daily discipline by tracking coding practice, system design reading, or fitness."
                   actionLabel="Establish Habit"
-                  onAction={() => window.location.href = "/habits"}
+                  onAction={() => router.push("/habits")}
                 />
               ) : (
                 <div className="space-y-2.5">

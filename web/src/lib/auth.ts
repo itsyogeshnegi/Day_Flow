@@ -35,7 +35,7 @@ export async function getAuthenticatedUser(req?: NextRequest): Promise<AuthConte
   try {
     const cookieToken = req
       ? req.cookies.get(SESSION_COOKIE_NAME)?.value
-      : cookies().get(SESSION_COOKIE_NAME)?.value;
+      : (await cookies()).get(SESSION_COOKIE_NAME)?.value;
 
     if (cookieToken) {
       const session = verifySessionToken(cookieToken);
@@ -54,7 +54,7 @@ export async function getAuthenticatedUser(req?: NextRequest): Promise<AuthConte
   // 2. Try Clerk cookie session
   if (isClerkConfigured()) {
     try {
-      const { userId } = auth();
+      const { userId } = await auth();
       if (userId) {
         return { userId };
       }

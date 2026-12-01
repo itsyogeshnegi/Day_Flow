@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "DayFlow — Personal Productivity Suite",
     description:
-      "Tasks, calendar, habits, focus timer, technical interview PKM, subscriptions, and analytics in one workspace.",
+      "Tasks, calendar, habits, interview tracker, subscriptions, cards, and analytics in one workspace.",
     type: "website",
   },
   robots: {
