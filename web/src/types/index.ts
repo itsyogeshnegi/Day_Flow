@@ -433,6 +433,64 @@ export interface ISavedCard {
   updatedAt: string;
 }
 
+export type InterviewStatus =
+  | "scheduled"
+  | "in_progress"
+  | "completed"
+  | "offer"
+  | "rejected"
+  | "cancelled";
+
+export type InterviewSourceType = "portal" | "referral" | "recruiter" | "direct" | "other";
+export type InterviewMode = "online" | "onsite" | "phone";
+export type InterviewRoundStatus = "scheduled" | "passed" | "failed" | "pending" | "cancelled";
+
+export interface IInterviewRound {
+  _id?: string;
+  roundNumber: number;
+  roundName: string;
+  dateKey?: string | null;
+  time?: string;
+  status: InterviewRoundStatus;
+  notes?: string;
+}
+
+export interface IInterview {
+  _id: string;
+  userId: string;
+  companyName: string;
+  position: string;
+  interviewDateKey: string; // YYYY-MM-DD
+  interviewTime?: string; // HH:mm
+  portalDateKey?: string | null; // YYYY-MM-DD (Date applied on portal / referral date)
+  sourceType: InterviewSourceType;
+  referenceOrPortal: string; // e.g. LinkedIn, Naukri, Referral - Amit
+  jobUrl?: string;
+  currentRound: string;
+  roundNumber: number;
+  rounds: IInterviewRound[];
+  status: InterviewStatus;
+  mode: InterviewMode;
+  locationOrLink?: string;
+  reminderEnabled: boolean;
+  reminderDaysBefore: number[];
+  notes?: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IInterviewSummary {
+  total: number;
+  scheduled: number;
+  inProgress: number;
+  upcomingToday: number;
+  upcomingThisWeek: number;
+  offers: number;
+  completed: number;
+  rejected: number;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;

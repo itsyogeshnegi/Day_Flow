@@ -19,8 +19,6 @@ export function PeriodComparison({
   const metrics: { label: string; data: MetricComparison; unit?: string }[] = [
     { label: "Tasks Completed", data: comparison.tasksCompleted },
     { label: "Task Completion Rate", data: comparison.taskCompletionRate, unit: "%" },
-    { label: "Total Focus Time", data: comparison.focusMinutes, unit: "m" },
-    { label: "Completed Focus Sessions", data: comparison.completedFocusSessions },
     { label: "Habit Consistency", data: comparison.habitConsistency, unit: "%" },
     { label: "Overdue Tasks", data: comparison.overdueTasks },
     { label: "Productivity Score", data: comparison.productivityScore, unit: "/100" },

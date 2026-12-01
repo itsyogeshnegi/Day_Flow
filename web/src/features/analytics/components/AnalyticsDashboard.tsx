@@ -34,10 +34,6 @@ const HabitAnalytics = dynamic(
   () => import("./HabitAnalytics").then((m) => m.HabitAnalytics),
   { ssr: false, loading: ChartSkeleton }
 );
-const FocusAnalytics = dynamic(
-  () => import("./FocusAnalytics").then((m) => m.FocusAnalytics),
-  { ssr: false, loading: ChartSkeleton }
-);
 const ProductivityTrends = dynamic(
   () => import("./ProductivityTrends").then((m) => m.ProductivityTrends),
   { ssr: false, loading: ChartSkeleton }
@@ -47,7 +43,7 @@ const ReportsSection = dynamic(
   { ssr: false, loading: ChartSkeleton }
 );
 
-type TabId = "overview" | "tasks" | "habits" | "focus" | "trends" | "reports";
+type TabId = "overview" | "tasks" | "habits" | "trends" | "reports";
 
 interface TabItem {
   id: TabId;
@@ -59,7 +55,6 @@ const TABS: TabItem[] = [
   { id: "overview", label: "Executive Overview", icon: Sparkles },
   { id: "tasks", label: "Tasks", icon: CheckSquare },
   { id: "habits", label: "Habits", icon: Flame },
-  { id: "focus", label: "Focus & Deep Work", icon: Clock },
   { id: "trends", label: "Trends", icon: TrendingUp },
   { id: "reports", label: "Reports", icon: FileText },
 ];
@@ -234,10 +229,10 @@ export const AnalyticsDashboard: React.FC = () => {
               iconColor="text-indigo-500"
             />
             <MetricCard
-              title="Deep Work Focus"
-              value={`${Math.round((summary.focus.totalFocusMinutes / 60) * 10) / 10} hrs`}
-              subtitle={`${summary.focus.totalFocusMinutes} productive mins`}
-              comparison={summary.comparison?.focusMinutes}
+              title="Active Tasks"
+              value={summary.tasks.remainingCount}
+              subtitle={`${summary.tasks.inProgressCount} in progress`}
+              comparison={summary.comparison?.tasksCompleted}
               icon={Clock}
               iconColor="text-cyan-500"
             />
@@ -288,12 +283,7 @@ export const AnalyticsDashboard: React.FC = () => {
         <HabitAnalytics habits={summary.habits} />
       )}
 
-      {/* Tab 4: Focus Detailed Analytics */}
-      {activeTab === "focus" && summary && (
-        <FocusAnalytics focus={summary.focus} />
-      )}
-
-      {/* Tab 5: Trends Detailed View */}
+      {/* Tab 4: Trends Detailed View */}
       {activeTab === "trends" && summary && (
         <div className="space-y-6">
           <ProductivityTrends

@@ -37,7 +37,6 @@ const EXPORT_OPTIONS: { type: AnalyticsExportType; label: string; description: s
   { type: "combined_summary", label: "Executive Summary", description: "All metrics & score breakdown" },
   { type: "tasks", label: "Task Analytics", description: "Created, completed & overdue tasks" },
   { type: "habits", label: "Habit Performance", description: "Streaks, consistency & logs" },
-  { type: "focus", label: "Focus & Deep Work", description: "Sessions, duration & completion" },
   { type: "daily_activity", label: "Daily Productivity Timeline", description: "Day-by-day correlated metrics" },
 ];
 

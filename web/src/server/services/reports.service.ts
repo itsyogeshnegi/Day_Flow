@@ -80,19 +80,12 @@ export class ReportsService {
       observations.push("No scheduled habit routines were due during this interval.");
     }
 
-    // 3. Focus Observations
+    // 3. Focus Observations (only if focus sessions exist)
     if (focus.totalFocusMinutes > 0) {
       const hours = (focus.totalFocusMinutes / 60).toFixed(1);
       observations.push(
-        `Logged ${focus.totalFocusMinutes} minutes (${hours} hours) of deep work across ${focus.completedSessionsCount} completed sessions (avg ${focus.averageDurationMinutes}m per session).`
+        `Logged ${focus.totalFocusMinutes} minutes (${hours} hours) across ${focus.completedSessionsCount} completed sessions (avg ${focus.averageDurationMinutes}m per session).`
       );
-      if (focus.interruptedCount > 0) {
-        observations.push(
-          `${focus.interruptedCount} session(s) experienced early interruption.`
-        );
-      }
-    } else {
-      observations.push("Zero Pomodoro focus sessions logged in this timeframe.");
     }
 
     // 4. Period Comparison Observations

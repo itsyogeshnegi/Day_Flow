@@ -43,7 +43,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
         <FileText className="mx-auto h-10 w-10 text-muted-foreground/40 mb-3" />
         <h4 className="text-base font-semibold text-foreground">No Report Generated</h4>
         <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-          Analytics report requires activity data for the selected period. Complete tasks, habits, or focus sessions to generate your executive report.
+          Analytics report requires activity data for the selected period. Complete tasks or habits to generate your executive report.
         </p>
       </div>
     );
@@ -110,13 +110,13 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
           </p>
         </div>
         <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Deep Work</p>
+          <p className="text-[11px] font-medium text-muted-foreground">Habit Consistency</p>
           <p className="text-xl font-bold text-foreground mt-1">
-            {report.focusSummary?.totalFocusMinutes ?? 0}
-            <span className="text-xs font-normal text-muted-foreground"> mins</span>
+            {report.habitSummary?.consistencyPercentage ?? 0}
+            <span className="text-xs font-normal text-muted-foreground">%</span>
           </p>
           <p className="text-[10px] text-muted-foreground mt-0.5">
-            {report.focusSummary?.completedSessions ?? 0} completed sessions
+            {report.habitSummary?.completedDays ?? 0} / {report.habitSummary?.scheduledDays ?? 0} check-ins
           </p>
         </div>
         <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5">

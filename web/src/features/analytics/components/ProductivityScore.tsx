@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Sparkles, CheckCircle2, Flame, Zap, Info } from "lucide-react";
+import { Sparkles, CheckCircle2, Flame, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { IProductivityScore } from "../types/analytics.types";
 
@@ -10,7 +10,7 @@ interface ProductivityScoreProps {
 }
 
 export function ProductivityScore({ scoreData }: ProductivityScoreProps) {
-  const { score, components, weights, explanation, dailyFocusGoalMinutes } = scoreData;
+  const { score, components, weights, explanation } = scoreData;
 
   const getScoreColor = (val: number) => {
     if (val >= 80) return "text-emerald-500 border-emerald-500";
@@ -35,7 +35,7 @@ export function ProductivityScore({ scoreData }: ProductivityScoreProps) {
             Executive Productivity Score
           </CardTitle>
           <CardDescription className="text-xs">
-            Normalized 0–100 composite index weighted across tasks, habits, and deep focus
+            Normalized 0–100 composite index weighted across tasks and habit consistency
           </CardDescription>
         </div>
 
@@ -67,7 +67,7 @@ export function ProductivityScore({ scoreData }: ProductivityScoreProps) {
           </div>
 
           {/* Components Breakdown */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
             {/* Task Deliverables */}
             <div className="p-3 rounded-xl border border-border/70 bg-card/60 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
@@ -106,28 +106,6 @@ export function ProductivityScore({ scoreData }: ProductivityScoreProps) {
                 />
               </div>
               <span className="text-[10px] text-muted-foreground block">Scheduled consistency</span>
-            </div>
-
-            {/* Deep Focus Goal */}
-            <div className="p-3 rounded-xl border border-border/70 bg-card/60 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-muted-foreground flex items-center gap-1.5">
-                  <Zap className="h-3.5 w-3.5 text-indigo-500" />
-                  Focus ({weights.focusWeight}%)
-                </span>
-                <span className="font-mono font-bold text-foreground">
-                  {components.focusScore !== null ? `${components.focusScore}%` : "0%"}
-                </span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                <div
-                  className="bg-indigo-500 h-full transition-all duration-500 rounded-full"
-                  style={{ width: `${components.focusScore ?? 0}%` }}
-                />
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Target: {dailyFocusGoalMinutes}m/day
-              </span>
             </div>
           </div>
         </div>

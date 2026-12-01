@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
           "/tasks",
           "/calendar",
           "/habits",
-          "/focus",
+          "/interviews",
           "/notes",
           "/subscriptions",
           "/cards",

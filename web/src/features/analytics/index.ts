@@ -6,7 +6,6 @@ export * from "./components/ProductivityScore";
 export * from "./components/PeriodComparison";
 export * from "./components/TaskAnalytics";
 export * from "./components/HabitAnalytics";
-export * from "./components/FocusAnalytics";
 export * from "./components/ProductivityTrends";
 export * from "./components/ReportsSection";
 export * from "./components/AnalyticsFilters";

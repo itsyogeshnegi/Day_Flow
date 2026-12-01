@@ -14,11 +14,10 @@ import {
   ArrowRight,
   Sparkles,
   Target,
-  Zap,
+  Briefcase,
   ListTodo,
   CalendarDays,
   AlertCircle,
-  BookOpen,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { IHabit, IEvent, IAnalyticsSummary } from "@/types";
+import { IEvent, IInterview, IInterviewSummary } from "@/types";
 import { formatTime } from "@/lib/utils";
 import {
   useTaskMutations,
@@ -47,7 +46,7 @@ export default function TodayDashboardPage() {
 
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
-  // Single batched Server Action for the entire Today dashboard (1 request instead of 8)
+  // Single batched Server Action for the entire Today dashboard
   const { data: dashboard, isLoading: dashboardLoading } = useQuery({
     queryKey: ["today", "dashboard"],
     queryFn: () => getTodayDashboardAction(),
@@ -57,16 +56,13 @@ export default function TodayDashboardPage() {
   const tasksData = dashboard?.tasksData;
   const summary = dashboard?.taskSummary;
   const todayHabitsData = dashboard?.todayHabits;
-  const activeFocusSession = dashboard?.activeFocus?.session || null;
-  const focusStats = dashboard?.focusStats;
-  const revisionSummary = dashboard?.revisionSummary;
+  const upcomingInterviews: IInterview[] = dashboard?.upcomingInterviews || [];
+  const interviewSummary: IInterviewSummary | undefined = dashboard?.interviewSummary;
   const events: IEvent[] = dashboard?.events || [];
-  const analytics: any = dashboard?.analyticsSummary || null;
 
   const tasksLoading = dashboardLoading;
   const summaryLoading = dashboardLoading;
-  const habitsLoading = dashboardLoading;
-  const revisionLoading = dashboardLoading;
+  const interviewsLoading = dashboardLoading;
   const secondaryLoading = dashboardLoading;
 
   const rawTodayTasks = tasksData?.tasks || [];
@@ -133,11 +129,11 @@ export default function TodayDashboardPage() {
                 {greeting}, {firstName}
               </span>
               <span className="inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                <Sparkles className="h-3 w-3 mr-1" /> Peak Focus
+                <Sparkles className="h-3 w-3 mr-1" /> Daily Flow
               </span>
             </div>
             <p className="text-xs text-muted-foreground font-medium line-clamp-2 sm:line-clamp-none">
-              {todayFormatted} • Focus on high-leverage engineering decisions today.
+              {todayFormatted} • Organize your deliverables, habits, and upcoming interviews.
             </p>
           </div>
 
@@ -242,12 +238,12 @@ export default function TodayDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Overdue Alert or Focus Duration */}
+        {/* Overdue Alert or Upcoming Interviews */}
         <Card className="hover:border-primary/40 transition-colors overflow-hidden">
           <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
             <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
               <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-                {summary && summary.overdueTasks > 0 ? "Overdue Tasks" : "Focus Duration"}
+                {summary && summary.overdueTasks > 0 ? "Overdue Tasks" : "Interviews"}
               </p>
               <div
                 className={`h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
@@ -259,7 +255,7 @@ export default function TodayDashboardPage() {
                 {summary && summary.overdueTasks > 0 ? (
                   <AlertCircle className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
                 ) : (
-                  <Target className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+                  <Briefcase className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
                 )}
               </div>
             </div>
@@ -269,15 +265,17 @@ export default function TodayDashboardPage() {
                   <span className="text-destructive">{summary.overdueTasks}</span>
                 ) : (
                   <>
-                    {focusStats?.totalFocusTimeTodayMinutes ?? analytics?.todayStats.focusMinutes ?? 0}{" "}
+                    {interviewSummary?.upcomingThisWeek ?? 0}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
-                      mins
+                      this week
                     </span>
                   </>
                 )}
               </p>
               <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
-                {focusStats?.completedFocusSessionsToday ?? 0} sessions today
+                {summary && summary.overdueTasks > 0
+                  ? `${interviewSummary?.upcomingThisWeek ?? 0} interviews this week`
+                  : `${interviewSummary?.upcomingToday ?? 0} scheduled today`}
               </p>
             </div>
           </CardContent>
@@ -499,54 +497,82 @@ export default function TodayDashboardPage() {
 
         {/* Sidebar Column (1 / 3) */}
         <div className="space-y-6">
-          {/* Live Focus Widget */}
-          <Card className="border-primary/30 bg-gradient-to-b from-primary/[0.05] to-card shadow-sm">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                  <Zap className="h-3.5 w-3.5" />
-                  {activeFocusSession ? "Active Session" : "Pomodoro Focus"}
-                </span>
-                <Badge
-                  variant={activeFocusSession ? "default" : "outline"}
-                  className="text-[10px] capitalize"
-                >
-                  {activeFocusSession
-                    ? activeFocusSession.status
-                    : `${focusStats?.completedFocusSessionsToday || 0} Done`}
-                </Badge>
+          {/* Upcoming Interviews Widget */}
+          <Card className="border-primary/30 bg-gradient-to-b from-primary/[0.04] to-card shadow-sm">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
+                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 text-primary shrink-0" />
+                  <span className="truncate">Upcoming Interviews</span>
+                </CardTitle>
+                <CardDescription className="text-xs truncate">
+                  Company rounds, dates &amp; portals
+                </CardDescription>
               </div>
+              <Link href="/interviews" className="text-xs font-semibold text-primary hover:underline shrink-0">
+                Manage
+              </Link>
             </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center py-4 space-y-4">
-              <div className="relative w-36 h-36 rounded-full border-4 border-primary/20 flex flex-col items-center justify-center bg-card shadow-inner">
-                <span className="text-3xl font-extrabold tracking-tight text-foreground font-mono">
-                  {activeFocusSession
-                    ? `${Math.floor(activeFocusSession.remainingSeconds / 60)}:${String(
-                        activeFocusSession.remainingSeconds % 60
-                      ).padStart(2, "0")}`
-                    : `${focusStats?.totalFocusTimeTodayMinutes || 0}m`}
-                </span>
-                <span className="text-[10px] text-muted-foreground mt-1 capitalize">
-                  {activeFocusSession ? activeFocusSession.mode.replace("_", " ") : "Logged Today"}
-                </span>
+            <CardContent className="space-y-3 pt-1">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
+                  <span className="text-lg font-bold font-mono text-foreground block">
+                    {interviewsLoading ? "..." : interviewSummary?.upcomingToday || 0}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase">Today</span>
+                </div>
+                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
+                  <span className="text-lg font-bold font-mono text-primary block">
+                    {interviewsLoading ? "..." : interviewSummary?.upcomingThisWeek || 0}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase">7 Days</span>
+                </div>
+                <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-lg font-bold font-mono text-emerald-500 block">
+                    {interviewsLoading ? "..." : interviewSummary?.offers || 0}
+                  </span>
+                  <span className="text-[10px] text-emerald-500 uppercase font-semibold">Offers</span>
+                </div>
               </div>
 
-              {activeFocusSession?.taskTitle ? (
-                <div className="text-xs text-center text-foreground font-medium px-4 truncate max-w-full">
-                  🎯 {activeFocusSession.taskTitle}
-                </div>
-              ) : (
-                <p className="text-xs text-center text-muted-foreground leading-relaxed px-4">
-                  {focusStats && focusStats.completedFocusSessionsToday > 0
-                    ? `${focusStats.completedFocusSessionsToday} completed sessions today. Keep your momentum going!`
-                    : "Zero sessions logged today. Start a 25-minute focus sprint to build deep focus."}
+              {upcomingInterviews.length === 0 ? (
+                <p className="text-xs text-center text-muted-foreground py-2">
+                  No upcoming interviews scheduled yet.
                 </p>
+              ) : (
+                <div className="space-y-2">
+                  {upcomingInterviews.slice(0, 3).map((item) => (
+                    <div
+                      key={item._id}
+                      className="p-2.5 rounded-lg border border-border/70 bg-card/80 space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground truncate">
+                          {item.companyName}
+                        </span>
+                        <span className="text-[10px] font-mono text-primary shrink-0">
+                          {item.interviewDateKey}
+                          {item.interviewTime ? ` ${item.interviewTime}` : ""}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {item.position} • {item.currentRound}
+                      </p>
+                      {item.referenceOrPortal && (
+                        <p className="text-[10px] text-muted-foreground/80 truncate">
+                          Source: {item.referenceOrPortal}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
 
-              <Link href="/focus" className="w-full">
-                <Button className="w-full gap-2 text-xs h-9 shadow-sm">
-                  <Zap className="h-3.5 w-3.5" />
-                  {activeFocusSession ? "Open Active Session" : "Start Focus Session"}
+              <Link href="/interviews" className="w-full block">
+                <Button variant="outline" className="w-full gap-2 text-xs h-8">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  Open Interview Tracker
+                  <ArrowRight className="h-3.5 w-3.5 ml-auto" />
                 </Button>
               </Link>
             </CardContent>
@@ -561,7 +587,7 @@ export default function TodayDashboardPage() {
                   Today&apos;s Schedule
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Reviews & syncs
+                  Reviews &amp; syncs
                 </CardDescription>
               </div>
               <Link href="/calendar" className="text-xs text-primary hover:underline">
@@ -573,7 +599,7 @@ export default function TodayDashboardPage() {
                 <EmptyState
                   icon={CalendarDays}
                   title="No scheduled events"
-                  description="Your calendar is open for deep, uninterrupted engineering."
+                  description="Your calendar is open for today."
                   className="min-h-[160px] p-4"
                 />
               ) : (
@@ -600,54 +626,6 @@ export default function TodayDashboardPage() {
                   ))}
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Knowledge & Revision Widget */}
-          <Card className="border border-border/80 shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-primary" />
-                  Knowledge & Revision
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Spaced repetition & technical notes
-                </CardDescription>
-              </div>
-              <Link href="/notes" className="text-xs text-primary hover:underline">
-                View All
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-1">
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-lg font-bold font-mono text-foreground block">
-                    {revisionLoading ? "..." : revisionSummary?.totalNotes || 0}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground uppercase">Notes</span>
-                </div>
-                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-lg font-bold font-mono text-indigo-500 block">
-                    {revisionLoading ? "..." : revisionSummary?.totalQuestions || 0}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground uppercase">Questions</span>
-                </div>
-                <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                  <span className="text-lg font-bold font-mono text-rose-500 block">
-                    {revisionLoading ? "..." : revisionSummary?.dueForRevision ?? revisionSummary?.dueForReviewCount ?? 0}
-                  </span>
-                  <span className="text-[10px] text-rose-500 uppercase font-semibold">Due Rev</span>
-                </div>
-              </div>
-
-              <Link href="/notes" className="w-full block">
-                <Button variant="outline" className="w-full gap-2 text-xs h-8">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Open Revision Center
-                  <ArrowRight className="h-3.5 w-3.5 ml-auto" />
-                </Button>
-              </Link>
             </CardContent>
           </Card>
         </div>

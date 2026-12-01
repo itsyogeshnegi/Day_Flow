@@ -40,7 +40,6 @@ export default function SettingsPage() {
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [savingProfile, setSavingProfile] = useState(false);
   const [taskReminders, setTaskReminders] = useState(true);
-  const [focusChime, setFocusChime] = useState(true);
 
   useEffect(() => {
     if (user) {
@@ -263,21 +262,6 @@ export default function SettingsPage() {
               type="checkbox"
               checked={taskReminders}
               onChange={(e) => setTaskReminders(e.target.checked)}
-              className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-            />
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border/80 bg-muted/20">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Pomodoro Interval Bell</p>
-              <p className="text-[11px] text-muted-foreground">
-                Play subtle chime when deep work or break intervals complete
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={focusChime}
-              onChange={(e) => setFocusChime(e.target.checked)}
               className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
             />
           </div>

@@ -42,12 +42,23 @@ export class ProductivityScoreService {
     if (taskScore === null) missingComponents.push("Task Deliverables");
     if (habitScore === null) missingComponents.push("Habit Routines");
 
-    // Dynamic weight re-normalization if a component has no data
-    let taskWeight = 0.4;
-    let habitWeight = 0.3;
-    let focusWeight = 0.3;
+    // Dynamic weight re-normalization across Tasks (60%) & Habits (40%) when Focus is inactive
+    let taskWeight = totalFocusMinutes > 0 ? 0.4 : 0.6;
+    let habitWeight = totalFocusMinutes > 0 ? 0.3 : 0.4;
+    let focusWeight = totalFocusMinutes > 0 ? 0.3 : 0;
 
-    if (taskScore === null && habitScore === null) {
+    if (totalFocusMinutes <= 0) {
+      if (taskScore === null && habitScore === null) {
+        taskWeight = 0;
+        habitWeight = 0;
+      } else if (taskScore === null) {
+        taskWeight = 0;
+        habitWeight = 1.0;
+      } else if (habitScore === null) {
+        taskWeight = 1.0;
+        habitWeight = 0;
+      }
+    } else if (taskScore === null && habitScore === null) {
       // Only focus data available
       taskWeight = 0;
       habitWeight = 0;
@@ -81,10 +92,12 @@ export class ProductivityScoreService {
     if (habitScore !== null) {
       parts.push(`Habits (${habitScore}% consistency × ${Math.round(habitWeight * 100)}%)`);
     }
-    parts.push(
-      `Focus (${totalFocusMinutes}/${expectedFocusMinutes}m target × ${Math.round(focusWeight * 100)}%)`
-    );
-    explanation += parts.join(" + ");
+    if (focusWeight > 0) {
+      parts.push(
+        `Focus (${totalFocusMinutes}/${expectedFocusMinutes}m target × ${Math.round(focusWeight * 100)}%)`
+      );
+    }
+    explanation += parts.length > 0 ? parts.join(" + ") : "No completed activity yet";
 
     if (missingComponents.length > 0) {
       explanation += `. (Note: ${missingComponents.join(" & ")} had no eligible records in this period; weights were proportionally re-balanced).`;

@@ -25,7 +25,7 @@ interface ProductivityTrendsProps {
   isLoading?: boolean;
 }
 
-type MetricKey = "tasksCompleted" | "focusMinutes" | "habitConsistency";
+type MetricKey = "tasksCompleted" | "habitConsistency";
 
 interface MetricConfig {
   key: MetricKey;
@@ -44,13 +44,6 @@ const METRICS: MetricConfig[] = [
     icon: CheckSquare,
   },
   {
-    key: "focusMinutes",
-    label: "Focus Time",
-    color: "#06b6d4", // Cyan
-    unit: "mins",
-    icon: Clock,
-  },
-  {
     key: "habitConsistency",
     label: "Habit Consistency",
     color: "#10b981", // Emerald
@@ -65,7 +58,6 @@ export const ProductivityTrends: React.FC<ProductivityTrendsProps> = ({
 }) => {
   const [activeMetrics, setActiveMetrics] = useState<Record<MetricKey, boolean>>({
     tasksCompleted: true,
-    focusMinutes: true,
     habitConsistency: true,
   });
 
@@ -111,7 +103,7 @@ export const ProductivityTrends: React.FC<ProductivityTrendsProps> = ({
                 Productivity Trends
               </h3>
               <p className="text-xs text-muted-foreground">
-                Daily correlation across completed tasks, focus time, and habit consistency
+                Daily correlation across completed tasks and habit consistency
               </p>
             </div>
           </div>
@@ -195,12 +187,6 @@ export const ProductivityTrends: React.FC<ProductivityTrendsProps> = ({
                             <span className="font-bold">{row.tasksCompleted}</span>
                           </div>
                         )}
-                        {activeMetrics.focusMinutes && (
-                          <div className="flex items-center justify-between text-cyan-500">
-                            <span>Focus Time:</span>
-                            <span className="font-bold">{row.focusMinutes} min</span>
-                          </div>
-                        )}
                         {activeMetrics.habitConsistency && (
                           <div className="flex items-center justify-between text-emerald-500">
                             <span>Habit Consistency:</span>
@@ -222,17 +208,6 @@ export const ProductivityTrends: React.FC<ProductivityTrendsProps> = ({
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#gradTasks)"
-                />
-              )}
-              {activeMetrics.focusMinutes && (
-                <Area
-                  type="monotone"
-                  dataKey="focusMinutes"
-                  name="Focus Minutes"
-                  stroke="#06b6d4"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#gradFocus)"
                 />
               )}
               {activeMetrics.habitConsistency && (

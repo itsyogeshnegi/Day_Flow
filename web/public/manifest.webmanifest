@@ -1,7 +1,7 @@
 {
   "name": "DayFlow — Personal Productivity Suite",
   "short_name": "DayFlow",
-  "description": "Tasks, calendar, habits, focus timer, interview prep, subscriptions, and analytics in one workspace.",
+  "description": "Tasks, calendar, habits, interview tracker, subscriptions, cards, and analytics in one workspace.",
   "start_url": "/today",
   "scope": "/",
   "display": "standalone",
