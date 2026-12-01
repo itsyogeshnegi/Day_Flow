@@ -13,6 +13,7 @@ import {
   Settings,
   Repeat,
   CreditCard,
+  KeyRound,
   Layers,
   ChevronRight,
   Plus,
@@ -40,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Interviews", href: "/interviews", icon: Briefcase },
   { title: "Subscriptions", href: "/subscriptions", icon: Repeat },
   { title: "Cards", href: "/cards", icon: CreditCard },
+  { title: "Credentials", href: "/credentials", icon: KeyRound },
   { title: "Analytics", href: "/analytics", icon: BarChart3 },
   { title: "Settings", href: "/settings", icon: Settings },
 ];

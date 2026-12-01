@@ -13,6 +13,7 @@ initBotId({
     { path: "/interviews", method: "POST" },
     { path: "/subscriptions", method: "POST" },
     { path: "/cards", method: "POST" },
+    { path: "/credentials", method: "POST" },
     { path: "/analytics", method: "POST" },
     { path: "/settings", method: "POST" },
   ],

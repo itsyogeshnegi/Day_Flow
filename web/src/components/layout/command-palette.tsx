@@ -12,6 +12,7 @@ import {
   Settings,
   Repeat,
   CreditCard,
+  KeyRound,
   Plus,
   Search,
   Sparkles,
@@ -42,6 +43,7 @@ export function CommandPalette({
     { title: "Interviews & Schedule Tracker", href: "/interviews", icon: Briefcase, category: "Navigation" },
     { title: "Subscriptions & Renewal Reminders", href: "/subscriptions", icon: Repeat, category: "Navigation" },
     { title: "Saved Cards Vault", href: "/cards", icon: CreditCard, category: "Navigation" },
+    { title: "Credentials & Password Vault", href: "/credentials", icon: KeyRound, category: "Navigation" },
     { title: "Productivity Analytics", href: "/analytics", icon: BarChart3, category: "Navigation" },
     { title: "Settings & Preferences", href: "/settings", icon: Settings, category: "Navigation" },
   ];

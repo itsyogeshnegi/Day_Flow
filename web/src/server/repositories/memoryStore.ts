@@ -12,6 +12,7 @@ export interface InMemoryDb {
   reminders: IReminder[];
   subscriptions: ISubscription[];
   cards: ISavedCard[];
+  credentials: any[];
   interviews: IInterview[];
 }
 
@@ -589,6 +590,7 @@ if (!global.__dayflow_memory_db__) {
     reminders: initialReminders,
     subscriptions: initialSubscriptions,
     cards: initialCards,
+    credentials: [],
     interviews: [],
   };
 }

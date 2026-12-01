@@ -422,6 +422,34 @@ export interface ISubscriptionSummary {
 export type CardType = "credit" | "debit" | "virtual" | "prepaid";
 export type CardNetwork = "visa" | "mastercard" | "amex" | "rupay" | "discover" | "other";
 
+export type CredentialCategory =
+  | "work"
+  | "personal"
+  | "banking"
+  | "cloud"
+  | "social"
+  | "shopping"
+  | "other";
+
+export interface ICredential {
+  _id: string;
+  userId: string;
+  platform: string;
+  label?: string;
+  category: CredentialCategory;
+  usernameOrId: string;
+  password?: string; // Populated only on explicit reveal/edit
+  maskedPassword: string;
+  hasPassword: boolean;
+  websiteUrl?: string;
+  notes?: string;
+  color: string;
+  isFavorite: boolean;
+  lastRotatedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ISavedCard {
   _id: string;
   userId: string;
