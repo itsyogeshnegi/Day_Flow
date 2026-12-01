@@ -39,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Calendar", href: "/calendar", icon: Calendar },
   { title: "Habits", href: "/habits", icon: Flame },
   { title: "Interviews", href: "/interviews", icon: Briefcase },
-  { title: "Subscriptions", href: "/subscriptions", icon: Repeat },
+  { title: "Subscriptions & EMIs", href: "/subscriptions", icon: Repeat },
   { title: "Cards", href: "/cards", icon: CreditCard },
   { title: "Credentials", href: "/credentials", icon: KeyRound },
   { title: "Analytics", href: "/analytics", icon: BarChart3 },

@@ -41,7 +41,7 @@ export function CommandPalette({
     { title: "Calendar & Schedule", href: "/calendar", icon: Calendar, category: "Navigation" },
     { title: "Daily Habits & Streaks", href: "/habits", icon: Flame, category: "Navigation" },
     { title: "Interviews & Schedule Tracker", href: "/interviews", icon: Briefcase, category: "Navigation" },
-    { title: "Subscriptions & Renewal Reminders", href: "/subscriptions", icon: Repeat, category: "Navigation" },
+    { title: "Subscriptions & EMIs", href: "/subscriptions", icon: Repeat, category: "Navigation" },
     { title: "Saved Cards Vault", href: "/cards", icon: CreditCard, category: "Navigation" },
     { title: "Credentials & Password Vault", href: "/credentials", icon: KeyRound, category: "Navigation" },
     { title: "Productivity Analytics", href: "/analytics", icon: BarChart3, category: "Navigation" },
