@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { verifyBotId } from "@/lib/botid";
 import { connectToDatabase } from "@/server/db/mongodb";
 import { UserModel } from "@/server/models/User";
 import { memoryDb } from "@/server/repositories/memoryStore";
@@ -20,6 +21,14 @@ const loginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const verification = await verifyBotId();
+    if (verification.isBot) {
+      return NextResponse.json(
+        { success: false, error: "Access denied" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
