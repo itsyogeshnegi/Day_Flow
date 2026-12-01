@@ -10,6 +10,7 @@ function normalizeSubscription(doc: any): ISubscription {
   return {
     _id: doc._id.toString(),
     userId: doc.userId,
+    kind: doc.kind === "emi" ? "emi" : "subscription",
     name: doc.name,
     provider: doc.provider || "",
     category: doc.category || "SaaS",
@@ -19,6 +20,14 @@ function normalizeSubscription(doc: any): ISubscription {
     startDateKey: doc.startDateKey,
     nextBillingDateKey: doc.nextBillingDateKey,
     endDateKey: doc.endDateKey || null,
+    emiTotalInstallments:
+      doc.emiTotalInstallments != null ? Number(doc.emiTotalInstallments) : null,
+    emiPaidInstallments:
+      doc.emiPaidInstallments != null ? Number(doc.emiPaidInstallments) : null,
+    emiPrincipalAmount:
+      doc.emiPrincipalAmount != null ? Number(doc.emiPrincipalAmount) : null,
+    emiInterestRate:
+      doc.emiInterestRate != null ? Number(doc.emiInterestRate) : null,
     reminderEnabled: doc.reminderEnabled !== false,
     reminderDaysBefore: Array.isArray(doc.reminderDaysBefore) ? doc.reminderDaysBefore : [1, 3],
     autoRenew: doc.autoRenew !== false,
@@ -60,10 +69,14 @@ async function syncSubscriptionReminders(sub: ISubscription): Promise<void> {
   // Schedule at 09:00 AM UTC on the billing date, offset by reminderDaysBefore * 1440 mins
   const billingDateIso = `${sub.nextBillingDateKey}T09:00:00.000Z`;
   const offsetsMinutes = (sub.reminderDaysBefore || [1, 3]).map((days) => days * 1440);
+  const reminderTitle =
+    sub.kind === "emi"
+      ? `EMI Due: ${sub.name} (${sub.currency} ${sub.amount})`
+      : `Renewal: ${sub.name} (${sub.currency} ${sub.amount})`;
   await ReminderRepository.syncEventReminders(
     sub.userId,
     reminderKey,
-    `Renewal: ${sub.name} (${sub.currency} ${sub.amount})`,
+    reminderTitle,
     billingDateIso,
     offsetsMinutes
   );
@@ -72,13 +85,18 @@ async function syncSubscriptionReminders(sub: ISubscription): Promise<void> {
 export class SubscriptionRepository {
   static async findSubscriptions(
     userId: string,
-    filters?: { status?: string; category?: string; search?: string }
+    filters?: { kind?: string; status?: string; category?: string; search?: string }
   ): Promise<ISubscription[]> {
     const db = await connectToDatabase();
     let list: ISubscription[] = [];
 
     if (db) {
       const query: any = { userId };
+      if (filters?.kind === "emi") {
+        query.kind = "emi";
+      } else if (filters?.kind === "subscription") {
+        query.$or = [{ kind: "subscription" }, { kind: { $exists: false } }];
+      }
       if (filters?.status && filters.status !== "all") {
         query.status = filters.status;
       }
@@ -95,6 +113,9 @@ export class SubscriptionRepository {
         .filter((s) => s.userId === userId)
         .map(normalizeSubscription);
 
+      if (filters?.kind && filters.kind !== "all") {
+        list = list.filter((s) => s.kind === filters.kind);
+      }
       if (filters?.status && filters.status !== "all") {
         list = list.filter((s) => s.status === filters.status);
       }
@@ -130,6 +151,11 @@ export class SubscriptionRepository {
 
     let upcomingWithin7Days = 0;
     let monthlyNormalizedSpend = 0;
+    let monthlySubscriptionSpend = 0;
+    let monthlyEmiSpend = 0;
+    let activeSubscriptionsCount = 0;
+    let activeEmisCount = 0;
+    let remainingEmiCommitment = 0;
     const currencyCounts: Record<string, number> = {};
 
     for (const sub of active) {
@@ -140,16 +166,30 @@ export class SubscriptionRepository {
         upcomingWithin7Days++;
       }
 
+      let normalizedMonthly = sub.amount;
       if (sub.billingCycle === "weekly") {
-        monthlyNormalizedSpend += sub.amount * 4.33;
+        normalizedMonthly = sub.amount * 4.33;
       } else if (sub.billingCycle === "monthly") {
-        monthlyNormalizedSpend += sub.amount;
+        normalizedMonthly = sub.amount;
       } else if (sub.billingCycle === "quarterly") {
-        monthlyNormalizedSpend += sub.amount / 3;
+        normalizedMonthly = sub.amount / 3;
       } else if (sub.billingCycle === "yearly") {
-        monthlyNormalizedSpend += sub.amount / 12;
+        normalizedMonthly = sub.amount / 12;
+      }
+
+      monthlyNormalizedSpend += normalizedMonthly;
+
+      if (sub.kind === "emi") {
+        activeEmisCount++;
+        monthlyEmiSpend += normalizedMonthly;
+        if (sub.emiTotalInstallments != null) {
+          const paid = sub.emiPaidInstallments ?? 0;
+          const remainingCount = Math.max(0, sub.emiTotalInstallments - paid);
+          remainingEmiCommitment += remainingCount * sub.amount;
+        }
       } else {
-        monthlyNormalizedSpend += sub.amount;
+        activeSubscriptionsCount++;
+        monthlySubscriptionSpend += normalizedMonthly;
       }
     }
 
@@ -164,6 +204,11 @@ export class SubscriptionRepository {
       monthlyNormalizedSpend: Math.round(monthlyNormalizedSpend * 100) / 100,
       yearlyProjectedSpend: Math.round(monthlyNormalizedSpend * 12 * 100) / 100,
       primaryCurrency,
+      monthlySubscriptionSpend: Math.round(monthlySubscriptionSpend * 100) / 100,
+      monthlyEmiSpend: Math.round(monthlyEmiSpend * 100) / 100,
+      activeSubscriptionsCount,
+      activeEmisCount,
+      remainingEmiCommitment: Math.round(remainingEmiCommitment * 100) / 100,
     };
   }
 
@@ -254,6 +299,20 @@ export class SubscriptionRepository {
     if (!existing) return null;
 
     const nextDateKey = advanceDateKeyByCycle(existing.nextBillingDateKey, existing.billingCycle);
+
+    if (existing.kind === "emi") {
+      const total = existing.emiTotalInstallments ?? null;
+      const currentPaid = existing.emiPaidInstallments ?? 0;
+      const nextPaid = total != null ? Math.min(total, currentPaid + 1) : currentPaid + 1;
+      const isCompleted = total != null && nextPaid >= total;
+
+      return this.updateSubscription(userId, id, {
+        emiPaidInstallments: nextPaid,
+        nextBillingDateKey: isCompleted ? existing.nextBillingDateKey : nextDateKey,
+        status: isCompleted ? "completed" : existing.status,
+      });
+    }
+
     return this.updateSubscription(userId, id, { nextBillingDateKey: nextDateKey });
   }
 

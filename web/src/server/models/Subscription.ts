@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface ISubscriptionDocument extends Document {
   userId: string;
+  kind: "subscription" | "emi";
   name: string;
   provider?: string;
   category: string;
@@ -11,10 +12,14 @@ export interface ISubscriptionDocument extends Document {
   startDateKey: string;
   nextBillingDateKey: string;
   endDateKey?: string | null;
+  emiTotalInstallments?: number | null;
+  emiPaidInstallments?: number | null;
+  emiPrincipalAmount?: number | null;
+  emiInterestRate?: number | null;
   reminderEnabled: boolean;
   reminderDaysBefore: number[];
   autoRenew: boolean;
-  status: "active" | "trial" | "paused" | "cancelled";
+  status: "active" | "trial" | "paused" | "cancelled" | "completed";
   cardId?: string | null;
   paymentMethodLabel?: string;
   websiteUrl?: string;
@@ -27,6 +32,12 @@ export interface ISubscriptionDocument extends Document {
 const SubscriptionSchema = new Schema<ISubscriptionDocument>(
   {
     userId: { type: String, required: true, index: true },
+    kind: {
+      type: String,
+      enum: ["subscription", "emi"],
+      default: "subscription",
+      index: true,
+    },
     name: { type: String, required: true, trim: true, maxlength: 150 },
     provider: { type: String, trim: true, default: "" },
     category: { type: String, trim: true, default: "SaaS" },
@@ -40,12 +51,16 @@ const SubscriptionSchema = new Schema<ISubscriptionDocument>(
     startDateKey: { type: String, required: true },
     nextBillingDateKey: { type: String, required: true, index: true },
     endDateKey: { type: String, default: null },
+    emiTotalInstallments: { type: Number, default: null, min: 1 },
+    emiPaidInstallments: { type: Number, default: null, min: 0 },
+    emiPrincipalAmount: { type: Number, default: null, min: 0 },
+    emiInterestRate: { type: Number, default: null, min: 0 },
     reminderEnabled: { type: Boolean, default: true },
     reminderDaysBefore: { type: [Number], default: [1, 3] },
     autoRenew: { type: Boolean, default: true },
     status: {
       type: String,
-      enum: ["active", "trial", "paused", "cancelled"],
+      enum: ["active", "trial", "paused", "cancelled", "completed"],
       default: "active",
       index: true,
     },

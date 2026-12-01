@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const parsed = subscriptionQuerySchema.safeParse({
+      kind: searchParams.get("kind") || "all",
       status: searchParams.get("status") || "all",
       category: searchParams.get("category") || undefined,
       search: searchParams.get("search") || undefined,

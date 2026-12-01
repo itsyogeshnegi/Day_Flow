@@ -453,6 +453,7 @@ const initialSubscriptions: ISubscription[] = [
   {
     _id: "sub_1",
     userId: defaultUserId,
+    kind: "subscription",
     name: "GitHub Copilot Pro",
     provider: "GitHub",
     category: "SaaS",
@@ -477,6 +478,7 @@ const initialSubscriptions: ISubscription[] = [
   {
     _id: "sub_2",
     userId: defaultUserId,
+    kind: "subscription",
     name: "Netflix 4K Ultra HD",
     provider: "Netflix",
     category: "Streaming",
@@ -501,6 +503,7 @@ const initialSubscriptions: ISubscription[] = [
   {
     _id: "sub_3",
     userId: defaultUserId,
+    kind: "subscription",
     name: "MongoDB Atlas M10",
     provider: "MongoDB",
     category: "Cloud",

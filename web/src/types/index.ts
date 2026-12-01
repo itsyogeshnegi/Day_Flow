@@ -370,12 +370,14 @@ export interface IAnalyticsSummary {
   }>;
 }
 
+export type SubscriptionKind = "subscription" | "emi";
 export type SubscriptionBillingCycle = "weekly" | "monthly" | "quarterly" | "yearly" | "custom";
-export type SubscriptionStatus = "active" | "trial" | "paused" | "cancelled";
+export type SubscriptionStatus = "active" | "trial" | "paused" | "cancelled" | "completed";
 
 export interface ISubscription {
   _id: string;
   userId: string;
+  kind: SubscriptionKind;
   name: string;
   provider?: string;
   category: string;
@@ -385,6 +387,10 @@ export interface ISubscription {
   startDateKey: string; // YYYY-MM-DD
   nextBillingDateKey: string; // YYYY-MM-DD
   endDateKey?: string | null; // YYYY-MM-DD
+  emiTotalInstallments?: number | null;
+  emiPaidInstallments?: number | null;
+  emiPrincipalAmount?: number | null;
+  emiInterestRate?: number | null;
   reminderEnabled: boolean;
   reminderDaysBefore: number[];
   autoRenew: boolean;
@@ -406,6 +412,11 @@ export interface ISubscriptionSummary {
   monthlyNormalizedSpend: number;
   yearlyProjectedSpend: number;
   primaryCurrency: string;
+  monthlySubscriptionSpend: number;
+  monthlyEmiSpend: number;
+  activeSubscriptionsCount: number;
+  activeEmisCount: number;
+  remainingEmiCommitment: number;
 }
 
 export type CardType = "credit" | "debit" | "virtual" | "prepaid";

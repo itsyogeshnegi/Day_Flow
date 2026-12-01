@@ -9,12 +9,14 @@ import {
 import { requireAuthUser, serialize } from "./_action-utils";
 
 export async function getSubscriptionsAction(params?: {
+  kind?: string;
   status?: string;
   category?: string;
   search?: string;
 }) {
   const user = await requireAuthUser();
   const parsed = subscriptionQuerySchema.safeParse({
+    kind: params?.kind || "all",
     status: params?.status || "all",
     category: params?.category || undefined,
     search: params?.search || undefined,

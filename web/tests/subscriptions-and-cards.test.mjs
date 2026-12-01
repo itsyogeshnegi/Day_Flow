@@ -4,21 +4,40 @@ import { z } from "zod";
 
 const dateKeyRegex = /^\d{4}-\d{2}-\d{2}$/;
 
-const createSubscriptionSchema = z.object({
-  name: z.string().trim().min(1).max(150),
-  provider: z.string().trim().max(100).optional().default(""),
-  category: z.string().trim().max(60).optional().default("SaaS"),
-  amount: z.coerce.number().min(0).max(10000000),
-  currency: z.string().trim().min(1).max(10).optional().default("INR"),
-  billingCycle: z.enum(["weekly", "monthly", "quarterly", "yearly", "custom"]).optional().default("monthly"),
-  startDateKey: z.string().regex(dateKeyRegex),
-  nextBillingDateKey: z.string().regex(dateKeyRegex),
-  endDateKey: z.string().regex(dateKeyRegex).nullable().optional(),
-  reminderEnabled: z.boolean().optional().default(true),
-  reminderDaysBefore: z.array(z.number().int().min(0).max(90)).optional().default([1, 3]),
-  autoRenew: z.boolean().optional().default(true),
-  status: z.enum(["active", "trial", "paused", "cancelled"]).optional().default("active"),
-});
+const createSubscriptionSchema = z
+  .object({
+    kind: z.enum(["subscription", "emi"]).optional().default("subscription"),
+    name: z.string().trim().min(1).max(150),
+    provider: z.string().trim().max(100).optional().default(""),
+    category: z.string().trim().max(60).optional().default("SaaS"),
+    amount: z.coerce.number().min(0).max(10000000),
+    currency: z.string().trim().min(1).max(10).optional().default("INR"),
+    billingCycle: z
+      .enum(["weekly", "monthly", "quarterly", "yearly", "custom"])
+      .optional()
+      .default("monthly"),
+    startDateKey: z.string().regex(dateKeyRegex),
+    nextBillingDateKey: z.string().regex(dateKeyRegex),
+    endDateKey: z.string().regex(dateKeyRegex).nullable().optional(),
+    emiTotalInstallments: z.coerce.number().int().min(1).max(600).nullable().optional(),
+    emiPaidInstallments: z.coerce.number().int().min(0).max(600).nullable().optional(),
+    emiPrincipalAmount: z.coerce.number().min(0).max(1000000000).nullable().optional(),
+    emiInterestRate: z.coerce.number().min(0).max(100).nullable().optional(),
+    reminderEnabled: z.boolean().optional().default(true),
+    reminderDaysBefore: z.array(z.number().int().min(0).max(90)).optional().default([1, 3]),
+    autoRenew: z.boolean().optional().default(true),
+    status: z
+      .enum(["active", "trial", "paused", "cancelled", "completed"])
+      .optional()
+      .default("active"),
+  })
+  .refine(
+    (data) =>
+      data.emiTotalInstallments == null ||
+      data.emiPaidInstallments == null ||
+      data.emiPaidInstallments <= data.emiTotalInstallments,
+    { message: "Paid installments cannot exceed total tenure" }
+  );
 
 const createCardSchema = z.object({
   nickname: z.string().trim().min(1).max(100),
@@ -83,6 +102,40 @@ describe("Subscriptions & Renewal Reminders Suite", () => {
     assert.strictEqual(advanceDateKeyByCycle("2026-11-15", "monthly"), "2026-12-15");
     assert.strictEqual(advanceDateKeyByCycle("2026-01-15", "quarterly"), "2026-04-15");
     assert.strictEqual(advanceDateKeyByCycle("2026-11-30", "yearly"), "2027-11-30");
+  });
+
+  test("Validates EMI payload and rejects paid installments exceeding total tenure", () => {
+    const validEmi = createSubscriptionSchema.safeParse({
+      kind: "emi",
+      name: "iPhone 16 Pro EMI",
+      provider: "HDFC Bank",
+      category: "Gadget / Phone",
+      amount: 5500,
+      currency: "INR",
+      billingCycle: "monthly",
+      startDateKey: "2026-06-05",
+      nextBillingDateKey: "2026-12-05",
+      endDateKey: "2027-05-05",
+      emiTotalInstallments: 12,
+      emiPaidInstallments: 6,
+      emiPrincipalAmount: 66000,
+      emiInterestRate: 0,
+      autoRenew: false,
+    });
+    assert.strictEqual(validEmi.success, true);
+    assert.strictEqual(validEmi.data.kind, "emi");
+    assert.strictEqual(validEmi.data.emiTotalInstallments, 12);
+
+    const invalidEmi = createSubscriptionSchema.safeParse({
+      kind: "emi",
+      name: "Bad EMI",
+      amount: 2000,
+      startDateKey: "2026-06-05",
+      nextBillingDateKey: "2026-12-05",
+      emiTotalInstallments: 6,
+      emiPaidInstallments: 7,
+    });
+    assert.strictEqual(invalidEmi.success, false);
   });
 });
 

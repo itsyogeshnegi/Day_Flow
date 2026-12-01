@@ -14,6 +14,7 @@ export interface SubscriptionsPayload {
 
 export class SubscriptionApiClient {
   static async list(params?: {
+    kind?: string;
     status?: string;
     category?: string;
     search?: string;

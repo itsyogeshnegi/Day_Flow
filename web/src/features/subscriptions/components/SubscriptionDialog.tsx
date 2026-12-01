@@ -144,6 +144,7 @@ export function SubscriptionDialog({
     setSaving(true);
     try {
       await onSave({
+        kind: "subscription",
         name: name.trim(),
         provider: provider.trim(),
         category,
