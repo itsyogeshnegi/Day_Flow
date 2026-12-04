@@ -1,4 +1,4 @@
-const CACHE_NAME = "dayflow-pwa-v3";
+const CACHE_NAME = "dayflow-pwa-v4";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/favicon.svg",
@@ -61,4 +61,59 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request));
   }
+});
+
+// Real Phone Lock-Screen Push Notifications
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "DayFlow Reminder",
+    body: "You have an upcoming update in DayFlow.",
+    url: "/today",
+    tag: "dayflow-general",
+  };
+
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    }
+  } catch {
+    if (event.data) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: payload.tag || "dayflow-general",
+      vibrate: [150, 80, 150],
+      data: { url: payload.url || "/today" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/today";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.focus();
+          if ("navigate" in client && client.url !== new URL(targetUrl, self.location.origin).href) {
+            return client.navigate(targetUrl);
+          }
+          return client;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

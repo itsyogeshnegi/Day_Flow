@@ -7,6 +7,7 @@ import {
 } from "@/server/validators/credential.validator";
 import { successResponse, errorResponse } from "@/server/utils/api-response";
 import { checkRateLimit } from "@/server/utils/rate-limit";
+import { getVaultUnlockState } from "@/lib/vault-pin";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,11 @@ export async function GET(req: NextRequest) {
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
+
+    const vault = await getVaultUnlockState(user.userId);
+    if (vault.hasPin && !vault.unlocked) {
+      return errorResponse("Vault is locked. Enter your Vault PIN first.", 423);
+    }
 
     const { searchParams } = new URL(req.url);
     const parsed = credentialQuerySchema.safeParse({
@@ -44,6 +50,11 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
+
+    const vault = await getVaultUnlockState(user.userId);
+    if (vault.hasPin && !vault.unlocked) {
+      return errorResponse("Vault is locked. Enter your Vault PIN first.", 423);
+    }
 
     const rl = checkRateLimit(`${user.userId}:credentials_write`, 30, 60 * 1000);
     if (!rl.success) {

@@ -4,6 +4,7 @@ import { CredentialRepository } from "@/server/repositories/credential.repositor
 import { updateCredentialSchema } from "@/server/validators/credential.validator";
 import { successResponse, errorResponse } from "@/server/utils/api-response";
 import { checkRateLimit } from "@/server/utils/rate-limit";
+import { getVaultUnlockState } from "@/lib/vault-pin";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,11 @@ export async function GET(
     const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
+
+    const vault = await getVaultUnlockState(user.userId);
+    if (vault.hasPin && !vault.unlocked) {
+      return errorResponse("Vault is locked. Enter your Vault PIN first.", 423);
+    }
 
     const { searchParams } = new URL(req.url);
     const includeSecret = searchParams.get("reveal") === "1";
@@ -44,6 +50,11 @@ export async function PATCH(
     const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
+
+    const vault = await getVaultUnlockState(user.userId);
+    if (vault.hasPin && !vault.unlocked) {
+      return errorResponse("Vault is locked. Enter your Vault PIN first.", 423);
+    }
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
@@ -83,6 +94,11 @@ export async function DELETE(
     const { id } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) return errorResponse("Unauthorized", 401);
+
+    const vault = await getVaultUnlockState(user.userId);
+    if (vault.hasPin && !vault.unlocked) {
+      return errorResponse("Vault is locked. Enter your Vault PIN first.", 423);
+    }
 
     const deleted = await CredentialRepository.deleteCredential(user.userId, id);
     if (!deleted) return errorResponse("Credential not found", 404);

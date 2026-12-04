@@ -13,6 +13,10 @@ export interface InMemoryDb {
   subscriptions: ISubscription[];
   cards: ISavedCard[];
   credentials: any[];
+  pushSubscriptions: any[];
+  cashflowEntries: any[];
+  cashflowPlans: any[];
+  vaultPinHashes: Record<string, string>;
   interviews: IInterview[];
 }
 
@@ -591,6 +595,10 @@ if (!global.__dayflow_memory_db__) {
     subscriptions: initialSubscriptions,
     cards: initialCards,
     credentials: [],
+    pushSubscriptions: [],
+    cashflowEntries: [],
+    cashflowPlans: [],
+    vaultPinHashes: {},
     interviews: [],
   };
 }

@@ -530,6 +530,84 @@ export interface IInterviewSummary {
   rejected: number;
 }
 
+export type CashflowEntryType =
+  | "salary"
+  | "freelance"
+  | "extra_income"
+  | "expense"
+  | "investment"
+  | "saving";
+
+export type CashflowEntryStatus = "received" | "expected" | "paid" | "planned";
+
+export interface ICashflowEntry {
+  _id: string;
+  userId: string;
+  monthKey: string; // YYYY-MM
+  type: CashflowEntryType;
+  title: string;
+  sourceOrClient?: string;
+  category: string;
+  amount: number;
+  currency: string;
+  dateKey: string; // YYYY-MM-DD
+  status: CashflowEntryStatus;
+  isRecurring: boolean;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ICashflowMonthPlan {
+  monthKey: string;
+  monthlySalaryTarget: number;
+  savingsTarget: number;
+  currency: string;
+  notes?: string;
+}
+
+export interface ICashflowDashboard {
+  monthKey: string;
+  plan: ICashflowMonthPlan;
+  entries: ICashflowEntry[];
+  summary: {
+    salaryTotal: number;
+    freelanceTotal: number;
+    extraIncomeTotal: number;
+    totalIncome: number;
+    receivedIncome: number;
+    expectedIncome: number;
+    emiTotal: number;
+    subscriptionsTotal: number;
+    fixedCommitmentsTotal: number;
+    expensesTotal: number;
+    investmentsTotal: number;
+    savingsTotal: number;
+    freeCashflow: number;
+    commitmentRatioPct: number;
+    savingsRatePct: number;
+  };
+  syncedCommitments: Array<{
+    _id: string;
+    name: string;
+    kind: SubscriptionKind;
+    amount: number;
+    currency: string;
+    nextBillingDateKey: string;
+    emiPaidInstallments?: number | null;
+    emiTotalInstallments?: number | null;
+    remainingMonths?: number | null;
+    paymentMethodLabel?: string;
+  }>;
+  emiReliefTimeline: Array<{
+    name: string;
+    monthlyAmount: number;
+    currency: string;
+    remainingMonths: number;
+    payoffMonthLabel: string;
+  }>;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;

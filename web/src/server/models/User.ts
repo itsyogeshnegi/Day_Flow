@@ -19,6 +19,7 @@ export interface IUserDocument extends Document {
   avatarUrl?: string;
   passwordHash?: string;
   adminProvisionedPasswordEnc?: string;
+  vaultPinHash?: string;
   role: "admin" | "user";
   timezone: string;
   theme: "light" | "dark" | "system";
@@ -50,6 +51,7 @@ const UserSchema = new Schema<IUserDocument>(
     avatarUrl: { type: String },
     passwordHash: { type: String, select: false },
     adminProvisionedPasswordEnc: { type: String, select: false },
+    vaultPinHash: { type: String, select: false },
     role: { type: String, enum: ["admin", "user"], default: "user" },
     timezone: { type: String, default: "Asia/Kolkata" },
     theme: { type: String, enum: ["light", "dark", "system"], default: "system" },

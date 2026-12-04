@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   ExternalLink,
   Loader2,
+  Lock,
+  ShieldAlert,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -28,6 +30,11 @@ import { useToast } from "@/components/ui/toast";
 import { ICredential } from "@/types";
 import { CredentialApiClient } from "../services/credential.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import {
+  getVaultPinStatusAction,
+  lockVaultAction,
+} from "@/app/actions/vault-pin.actions";
+import { VaultPinLockScreen, VaultPinSettingsDialog } from "./VaultPinGate";
 
 const CredentialDialog = dynamic(
   () => import("./CredentialDialog").then((m) => m.CredentialDialog),
@@ -68,12 +75,58 @@ export function CredentialsDashboard() {
   const [editingCred, setEditingCred] = useState<ICredential | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ICredential | null>(null);
 
+  // Vault PIN state
+  const [vaultChecked, setVaultChecked] = useState(false);
+  const [hasPin, setHasPin] = useState(false);
+  const [vaultUnlocked, setVaultUnlocked] = useState(true);
+  const [unlockSecondsLeft, setUnlockSecondsLeft] = useState(0);
+  const [pinSettingsOpen, setPinSettingsOpen] = useState(false);
+
   // Revealed passwords stored ephemerally per-card and auto-cleared after 20s
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, string>>({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const loadVaultStatus = useCallback(async () => {
+    try {
+      const status = await getVaultPinStatusAction();
+      setHasPin(status.hasPin);
+      setVaultUnlocked(status.unlocked);
+      setUnlockSecondsLeft(status.remainingSeconds);
+    } catch {
+      // Ignore transient status probe error
+    } finally {
+      setVaultChecked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadVaultStatus();
+  }, [loadVaultStatus]);
+
+  // Countdown auto-lock when Vault PIN is enabled
+  useEffect(() => {
+    if (!hasPin || !vaultUnlocked || unlockSecondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setUnlockSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setVaultUnlocked(false);
+          setRevealedSecrets({});
+          setCredentials([]);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hasPin, vaultUnlocked, unlockSecondsLeft]);
+
   const loadCredentials = useCallback(async () => {
+    if (!vaultChecked) return;
+    if (hasPin && !vaultUnlocked) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const list = await CredentialApiClient.list({
@@ -82,19 +135,34 @@ export function CredentialsDashboard() {
       });
       setCredentials(list);
     } catch (err: any) {
-      toast({
-        title: "Error loading credentials",
-        description: err.message,
-        type: "error",
-      });
+      if (String(err.message || "").toLowerCase().includes("locked")) {
+        setVaultUnlocked(false);
+        setRevealedSecrets({});
+        setCredentials([]);
+      } else {
+        toast({
+          title: "Error loading credentials",
+          description: err.message,
+          type: "error",
+        });
+      }
     } finally {
       setLoading(false);
     }
-  }, [categoryFilter, debouncedSearch, toast]);
+  }, [vaultChecked, hasPin, vaultUnlocked, categoryFilter, debouncedSearch, toast]);
 
   useEffect(() => {
     loadCredentials();
   }, [loadCredentials]);
+
+  const handleLockNow = async () => {
+    await lockVaultAction().catch(() => undefined);
+    setVaultUnlocked(false);
+    setUnlockSecondsLeft(0);
+    setRevealedSecrets({});
+    setCredentials([]);
+    toast({ title: "Vault locked", type: "info" });
+  };
 
   const handleSave = async (payload: Partial<ICredential>) => {
     if (editingCred) {
@@ -210,23 +278,66 @@ export function CredentialsDashboard() {
     }
   };
 
+  if (vaultChecked && hasPin && !vaultUnlocked) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Credentials & Password Vault"
+          description="Protected by your personal Vault PIN and AES-256-GCM encryption."
+        />
+        <VaultPinLockScreen
+          onUnlocked={(remainingSeconds) => {
+            setVaultUnlocked(true);
+            setUnlockSecondsLeft(remainingSeconds);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Credentials & Password Vault"
         description="Store platform IDs, passwords, and recovery notes encrypted with AES-256-GCM."
         actions={
-          <Button
-            size="sm"
-            className="gap-1.5"
-            onClick={() => {
-              setEditingCred(null);
-              setDialogOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Credential</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {hasPin && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={handleLockNow}
+                title="Lock Vault immediately"
+              >
+                <Lock className="h-3.5 w-3.5 text-amber-500" />
+                <span>
+                  Lock ({Math.floor(unlockSecondsLeft / 60)}:
+                  {String(unlockSecondsLeft % 60).padStart(2, "0")})
+                </span>
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setPinSettingsOpen(true)}
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-primary" />
+              <span>{hasPin ? "Vault PIN" : "Set Vault PIN"}</span>
+            </Button>
+            <Button
+              size="sm"
+              className="gap-1.5"
+              onClick={() => {
+                setEditingCred(null);
+                setDialogOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Credential</span>
+            </Button>
+          </div>
         }
       />
 
@@ -487,6 +598,17 @@ export function CredentialsDashboard() {
         confirmLabel="Delete"
         variant="destructive"
         onConfirm={handleDelete}
+      />
+
+      <VaultPinSettingsDialog
+        open={pinSettingsOpen}
+        onOpenChange={setPinSettingsOpen}
+        hasPin={hasPin}
+        onUpdated={(state) => {
+          setHasPin(state.hasPin);
+          setVaultUnlocked(state.unlocked);
+          setUnlockSecondsLeft(state.remainingSeconds);
+        }}
       />
     </div>
   );

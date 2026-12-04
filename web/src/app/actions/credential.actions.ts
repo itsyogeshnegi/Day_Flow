@@ -7,6 +7,7 @@ import {
   credentialQuerySchema,
 } from "@/server/validators/credential.validator";
 import { checkRateLimit } from "@/server/utils/rate-limit";
+import { requireVaultUnlockedIfPinSet } from "@/lib/vault-pin";
 import { requireAuthUser, serialize } from "./_action-utils";
 
 export async function getCredentialsAction(params?: {
@@ -14,6 +15,7 @@ export async function getCredentialsAction(params?: {
   search?: string;
 }) {
   const user = await requireAuthUser();
+  await requireVaultUnlockedIfPinSet(user.userId);
   const parsed = credentialQuerySchema.safeParse({
     category: params?.category || "all",
     search: params?.search || undefined,
@@ -27,6 +29,7 @@ export async function getCredentialsAction(params?: {
 
 export async function revealCredentialAction(id: string) {
   const user = await requireAuthUser();
+  await requireVaultUnlockedIfPinSet(user.userId);
   const rl = checkRateLimit(`${user.userId}:credentials_reveal`, 60, 60 * 1000);
   if (!rl.success) {
     throw new Error("Too many reveal requests. Please wait a moment.");
@@ -40,6 +43,7 @@ export async function revealCredentialAction(id: string) {
 
 export async function createCredentialAction(payload: Record<string, any>) {
   const user = await requireAuthUser();
+  await requireVaultUnlockedIfPinSet(user.userId);
   const rl = checkRateLimit(`${user.userId}:credentials_write`, 30, 60 * 1000);
   if (!rl.success) {
     throw new Error("Too many requests. Please try again shortly.");
@@ -57,6 +61,7 @@ export async function createCredentialAction(payload: Record<string, any>) {
 
 export async function updateCredentialAction(id: string, payload: Record<string, any>) {
   const user = await requireAuthUser();
+  await requireVaultUnlockedIfPinSet(user.userId);
   const rl = checkRateLimit(`${user.userId}:credentials_write`, 30, 60 * 1000);
   if (!rl.success) {
     throw new Error("Too many requests. Please try again shortly.");
@@ -75,6 +80,7 @@ export async function updateCredentialAction(id: string, payload: Record<string,
 
 export async function deleteCredentialAction(id: string) {
   const user = await requireAuthUser();
+  await requireVaultUnlockedIfPinSet(user.userId);
   const deleted = await CredentialRepository.deleteCredential(user.userId, id);
   if (!deleted) throw new Error("Credential not found");
   return { deleted: true };

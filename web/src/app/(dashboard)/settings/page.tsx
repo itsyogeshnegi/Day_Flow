@@ -17,6 +17,10 @@ const AdminAccountManager = dynamic(
   () => import("@/features/settings/components/AdminAccountManager").then((m) => m.AdminAccountManager),
   { ssr: false }
 );
+const PushNotificationsCard = dynamic(
+  () => import("@/features/settings/components/PushNotificationsCard").then((m) => m.PushNotificationsCard),
+  { ssr: false }
+);
 import {
   User,
   Moon,
@@ -251,6 +255,8 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          <PushNotificationsCard />
+
           <div className="flex items-center justify-between p-3 rounded-lg border border-border/80 bg-muted/20">
             <div>
               <p className="text-xs font-semibold text-foreground">Task Due Reminders</p>
