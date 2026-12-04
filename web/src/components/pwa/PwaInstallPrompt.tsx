@@ -147,9 +147,9 @@ export function PwaInstallPrompt() {
       aria-label="Install DayFlow App"
       className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[390px] z-50 animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-rose-500/30 bg-card/95 backdrop-blur-xl shadow-2xl shadow-black/30 p-4">
+      <div className="relative overflow-hidden rounded-2xl border border-blue-500/30 bg-card/95 backdrop-blur-xl shadow-2xl shadow-black/30 p-4">
         {/* Subtle top accent bar */}
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 via-red-500 to-rose-600" />
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600" />
 
         <button
           type="button"
@@ -161,11 +161,11 @@ export function PwaInstallPrompt() {
         </button>
 
         <div className="flex items-start gap-3.5 pr-6">
-          <div className="h-12 w-12 rounded-xl overflow-hidden border border-rose-500/30 shadow-md shadow-rose-500/15 shrink-0 bg-[#090d16]">
+          <div className="h-12 w-12 rounded-xl overflow-hidden border border-blue-500/30 shadow-md shadow-blue-500/20 shrink-0 bg-[#0055cc]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-192.png"
-              alt="DayFlow Heart Logo"
+              alt="DayFlow Logo"
               className="h-full w-full object-cover"
             />
           </div>
@@ -175,7 +175,7 @@ export function PwaInstallPrompt() {
               <h3 className="text-sm font-bold text-foreground tracking-tight">
                 Install DayFlow App
               </h3>
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-500">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-500">
                 <Smartphone className="h-2.5 w-2.5" />
                 PWA
               </span>
@@ -193,13 +193,13 @@ export function PwaInstallPrompt() {
               Install on iPhone / iPad
             </p>
             <div className="flex items-center gap-2">
-              <Share className="h-4 w-4 text-rose-500 shrink-0" />
+              <Share className="h-4 w-4 text-blue-500 shrink-0" />
               <span>
                 1. Tap the <strong>Share</strong> button in Safari&apos;s toolbar
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <PlusSquare className="h-4 w-4 text-rose-500 shrink-0" />
+              <PlusSquare className="h-4 w-4 text-blue-500 shrink-0" />
               <span>
                 2. Scroll down and tap <strong>Add to Home Screen</strong>
               </span>
@@ -220,7 +220,7 @@ export function PwaInstallPrompt() {
           <>
             {showManualSteps && !deferredPrompt && (
               <div className="mt-3 rounded-xl border border-border/80 bg-muted/40 p-2.5 text-xs text-muted-foreground flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
                 <span>
                   Tap your browser menu (<strong className="text-foreground">⋮</strong>) and select{" "}
                   <strong className="text-foreground">Install app</strong> or{" "}

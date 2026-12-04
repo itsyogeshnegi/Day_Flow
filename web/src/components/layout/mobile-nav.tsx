@@ -39,7 +39,7 @@ export function MobileNav({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border/60">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md shadow-rose-500/20 border border-rose-500/25 bg-[#090d16]">
+            <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md shadow-blue-500/25 border border-blue-500/30 bg-[#0055cc]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="DayFlow" className="h-full w-full object-cover" />
             </div>
