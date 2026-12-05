@@ -20,8 +20,9 @@ async function createJsonInteraction(params: {
   system_instruction: string;
   input: JsonInteractionInput;
   schema: Record<string, unknown>;
+  apiVersion?: "v1" | "v1beta";
 }) {
-  const ai = getClient();
+  const ai = getClient(params.apiVersion);
   try {
     return await ai.interactions.create({
       model: DEFAULT_GEMINI_MODEL,
@@ -61,14 +62,14 @@ export function isGeminiConfigured(): boolean {
   return Boolean(getGeminiApiKey());
 }
 
-function getClient(): GoogleGenAI {
+function getClient(apiVersion?: "v1" | "v1beta"): GoogleGenAI {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error(
       "GEMINI_API_KEY is not configured. Add GEMINI_API_KEY to web/.env.local and restart the server."
     );
   }
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI(apiVersion ? { apiKey, apiVersion } : { apiKey });
 }
 
 const dateKeyRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -331,6 +332,7 @@ Resolve relative dates like "today", "tomorrow", "next Monday" accurately agains
   }): Promise<AnalyzedFoodResult> {
     const cleanBase64 = params.imageBase64.replace(/^data:[^;]+;base64,/, "").trim();
     const interaction = await createJsonInteraction({
+      apiVersion: "v1beta",
       system_instruction:
         "You are an expert nutritionist & calorie estimator specializing in Indian and international meals. Inspect the food image carefully, identify all visible items and portion sizes, and return accurate estimated calories (kcal) and macronutrients (proteinGrams, carbsGrams, fatGrams) as JSON.",
       input: [
