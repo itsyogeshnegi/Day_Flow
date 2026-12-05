@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import {
   Plus,
@@ -28,6 +28,8 @@ import { ISubscription, ISubscriptionSummary, ISavedCard } from "@/types";
 import { SubscriptionApiClient } from "../services/subscription.api";
 import { CardApiClient } from "@/features/cards/services/card.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { stableClientKey } from "@/lib/swr-cache";
 
 const SubscriptionDialog = dynamic(
   () => import("./SubscriptionDialog").then((m) => m.SubscriptionDialog),
@@ -61,11 +63,6 @@ function formatCurrency(amount: number, currency: string): string {
 export function SubscriptionsDashboard() {
   const { toast } = useToast();
 
-  const [subscriptions, setSubscriptions] = useState<ISubscription[]>([]);
-  const [summary, setSummary] = useState<ISubscriptionSummary | null>(null);
-  const [savedCards, setSavedCards] = useState<ISavedCard[]>([]);
-  const [loading, setLoading] = useState(true);
-
   const [kindFilter, setKindFilter] = useState<"all" | "subscription" | "emi">("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -77,34 +74,43 @@ export function SubscriptionsDashboard() {
   const [editingEmi, setEditingEmi] = useState<ISubscription | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ISubscription | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [subPayload, cardsList] = await Promise.all([
-        SubscriptionApiClient.list({
-          kind: kindFilter,
-          status: statusFilter,
-          search: debouncedSearch.trim() || undefined,
-        }),
-        CardApiClient.list().catch(() => [] as ISavedCard[]),
-      ]);
-      setSubscriptions(subPayload.subscriptions);
-      setSummary(subPayload.summary);
-      setSavedCards(cardsList);
-    } catch (err: any) {
+  const queryParams = {
+    kind: kindFilter,
+    status: statusFilter,
+    search: debouncedSearch.trim() || undefined,
+  };
+  const subCacheKey = stableClientKey("subscriptions:list", queryParams);
+
+  const {
+    data: subPayload,
+    isLoading: loading,
+    refresh: refreshSubscriptions,
+  } = useVersionedData<{ subscriptions: ISubscription[]; summary: ISubscriptionSummary }>({
+    domain: "subscriptions",
+    cacheKey: subCacheKey,
+    fetcher: () => SubscriptionApiClient.list(queryParams),
+    onError: (err) => {
       toast({
         title: "Error loading subscriptions",
         description: err.message,
         type: "error",
       });
-    } finally {
-      setLoading(false);
-    }
-  }, [kindFilter, statusFilter, debouncedSearch, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const { data: savedCardsList } = useVersionedData<ISavedCard[]>({
+    domain: "cards",
+    cacheKey: "cards:list:all",
+    fetcher: () => CardApiClient.list().catch(() => [] as ISavedCard[]),
+  });
+
+  const subscriptions = subPayload?.subscriptions ?? [];
+  const summary = subPayload?.summary ?? null;
+  const savedCards = savedCardsList ?? [];
+
+  const loadData = async () => {
+    await refreshSubscriptions();
+  };
 
   const handleSave = async (payload: Partial<ISubscription>) => {
     const isEmi = payload.kind === "emi";

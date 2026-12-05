@@ -8,6 +8,7 @@ import {
 } from "@/server/validators/card.validator";
 import { checkRateLimit } from "@/server/utils/rate-limit";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getCardsAction(params?: { cardType?: string; search?: string }) {
   const user = await requireAuthUser();
@@ -18,8 +19,11 @@ export async function getCardsAction(params?: { cardType?: string; search?: stri
   if (!parsed.success) {
     throw new Error("Invalid card query parameters");
   }
-  const cards = await CardRepository.findCards(user.userId, parsed.data);
-  return serialize(cards);
+  const key = stableCacheKey("cards:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "cards", key, async () => {
+    const cards = await CardRepository.findCards(user.userId, parsed.data);
+    return serialize(cards);
+  });
 }
 
 export async function createCardAction(payload: Record<string, any>) {
@@ -36,6 +40,7 @@ export async function createCardAction(payload: Record<string, any>) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const created = await CardRepository.createCard(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "cards");
   return serialize(created);
 }
 
@@ -50,6 +55,7 @@ export async function updateCardAction(id: string, payload: Record<string, any>)
   }
   const updated = await CardRepository.updateCard(user.userId, id, parsed.data);
   if (!updated) throw new Error("Card not found");
+  await bumpDomainVersion(user.userId, "cards");
   return serialize(updated);
 }
 
@@ -57,5 +63,6 @@ export async function deleteCardAction(id: string) {
   const user = await requireAuthUser();
   const deleted = await CardRepository.deleteCard(user.userId, id);
   if (!deleted) throw new Error("Card not found");
+  await bumpDomainVersion(user.userId, "cards");
   return { deleted: true };
 }

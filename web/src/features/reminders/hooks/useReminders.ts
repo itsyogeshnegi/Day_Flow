@@ -5,6 +5,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ReminderApiClient } from "../services/reminder.api";
 import { IReminder } from "@/types";
 import { useToast } from "@/components/ui/toast";
+import {
+  checkAndFetchVersioned,
+  invalidateClientCache,
+  readClientSnapshot,
+} from "@/lib/swr-cache";
 
 export const REMINDER_QUERY_KEYS = {
   all: ["reminders"] as const,
@@ -29,14 +34,21 @@ export function useReminders() {
   // 2. Notification center list
   const { data: userReminders = [], isLoading } = useQuery<IReminder[], Error>({
     queryKey: REMINDER_QUERY_KEYS.list(),
-    queryFn: () => ReminderApiClient.getUserReminders(30),
-    staleTime: 1000 * 60 * 5,
+    initialData: () => readClientSnapshot<IReminder[]>("reminders:list:30")?.data,
+    queryFn: async () =>
+      (
+        await checkAndFetchVersioned("reminders", "reminders:list:30", () =>
+          ReminderApiClient.getUserReminders(30)
+        )
+      ).data,
+    staleTime: 2000,
   });
 
   // 3. Acknowledge / Deliver mutation
   const acknowledgeMutation = useMutation({
     mutationFn: (id: string) => ReminderApiClient.acknowledgeReminder(id),
     onSuccess: () => {
+      invalidateClientCache("reminders");
       queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });
     },
   });
@@ -45,6 +57,7 @@ export function useReminders() {
   const dismissMutation = useMutation({
     mutationFn: (id: string) => ReminderApiClient.dismissReminder(id),
     onSuccess: () => {
+      invalidateClientCache("reminders");
       queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });
     },
   });

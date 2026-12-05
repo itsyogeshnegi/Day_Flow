@@ -8,6 +8,11 @@ import {
   IHabitStats,
   IHabitSummary,
 } from "@/types";
+import {
+  checkAndFetchVersioned,
+  readClientSnapshot,
+  stableClientKey,
+} from "@/lib/swr-cache";
 
 export const HABIT_QUERY_KEYS = {
   all: ["habits"] as const,
@@ -28,32 +33,48 @@ export function useHabits(params: {
   search?: string;
   date?: string;
 } = {}) {
+  const cacheKey = stableClientKey("habits:list", params);
   return useQuery<IHabitWithStatus[], Error>({
     queryKey: HABIT_QUERY_KEYS.list(params),
-    queryFn: () => HabitApiClient.getHabits(params),
-    staleTime: 1000 * 30, // 30s
+    initialData: () => readClientSnapshot<IHabitWithStatus[]>(cacheKey)?.data,
+    queryFn: async () =>
+      (await checkAndFetchVersioned("habits", cacheKey, () => HabitApiClient.getHabits(params)))
+        .data,
+    staleTime: 2000,
   });
 }
 
 export function useTodayHabits(date?: string) {
-  return useQuery<{
+  const cacheKey = stableClientKey("habits:today", { date });
+  type TodayHabitsPayload = {
     dateKey: string;
     habits: IHabitWithStatus[];
     totalScheduled: number;
     totalCompleted: number;
     totalPending: number;
     progressPercentage: number;
-  }, Error>({
+  };
+  return useQuery<TodayHabitsPayload, Error>({
     queryKey: HABIT_QUERY_KEYS.today(date),
-    queryFn: () => HabitApiClient.getTodayHabits(date),
-    staleTime: 1000 * 20, // 20s
+    initialData: () => readClientSnapshot<TodayHabitsPayload>(cacheKey)?.data,
+    queryFn: async () =>
+      (
+        await checkAndFetchVersioned("habits", cacheKey, () =>
+          HabitApiClient.getTodayHabits(date)
+        )
+      ).data,
+    staleTime: 2000,
   });
 }
 
 export function useHabitDetails(id?: string) {
+  const cacheKey = `habits:detail:${id || ""}`;
   return useQuery<IHabitWithStatus, Error>({
     queryKey: HABIT_QUERY_KEYS.detail(id || ""),
-    queryFn: () => HabitApiClient.getHabitById(id!),
+    initialData: () => (id ? readClientSnapshot<IHabitWithStatus>(cacheKey)?.data : undefined),
+    queryFn: async () =>
+      (await checkAndFetchVersioned("habits", cacheKey, () => HabitApiClient.getHabitById(id!)))
+        .data,
     enabled: !!id,
   });
 }
@@ -67,17 +88,24 @@ export function useHabitLogs(id?: string, params?: { dateKey?: string; from?: st
 }
 
 export function useHabitStats(id?: string) {
+  const cacheKey = `habits:stats:${id || ""}`;
   return useQuery<IHabitStats, Error>({
     queryKey: HABIT_QUERY_KEYS.stats(id || ""),
-    queryFn: () => HabitApiClient.getHabitStats(id!),
+    initialData: () => (id ? readClientSnapshot<IHabitStats>(cacheKey)?.data : undefined),
+    queryFn: async () =>
+      (await checkAndFetchVersioned("habits", cacheKey, () => HabitApiClient.getHabitStats(id!)))
+        .data,
     enabled: !!id,
   });
 }
 
 export function useHabitSummary() {
+  const cacheKey = "habits:summary";
   return useQuery<IHabitSummary, Error>({
     queryKey: HABIT_QUERY_KEYS.summary(),
-    queryFn: () => HabitApiClient.getSummary(),
-    staleTime: 1000 * 30,
+    initialData: () => readClientSnapshot<IHabitSummary>(cacheKey)?.data,
+    queryFn: async () =>
+      (await checkAndFetchVersioned("habits", cacheKey, () => HabitApiClient.getSummary())).data,
+    staleTime: 2000,
   });
 }

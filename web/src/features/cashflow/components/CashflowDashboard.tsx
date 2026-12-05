@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -31,6 +31,8 @@ import {
   ICashflowEntry,
 } from "@/types";
 import { CashflowApiClient } from "../services/cashflow.api";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { stableClientKey } from "@/lib/swr-cache";
 
 const CashflowEntryDialog = dynamic(
   () => import("./CashflowEntryDialog").then((m) => m.CashflowEntryDialog),
@@ -69,8 +71,6 @@ export function CashflowDashboard() {
   const { toast } = useToast();
 
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey);
-  const [dashboard, setDashboard] = useState<ICashflowDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
 
   // Plan inputs
   const [salaryTarget, setSalaryTarget] = useState("");
@@ -83,29 +83,30 @@ export function CashflowDashboard() {
   const [editingEntry, setEditingEntry] = useState<ICashflowEntry | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ICashflowEntry | null>(null);
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await CashflowApiClient.getDashboard(monthKey);
-      setDashboard(data);
+  const {
+    data: dashboardData,
+    isLoading: loading,
+    refresh: loadDashboard,
+  } = useVersionedData<ICashflowDashboard>({
+    domain: "cashflow",
+    cacheKey: stableClientKey("cashflow:dashboard", { monthKey }),
+    fetcher: () => CashflowApiClient.getDashboard(monthKey),
+    onData: (data) => {
       setSalaryTarget(
         data.plan.monthlySalaryTarget ? String(data.plan.monthlySalaryTarget) : ""
       );
       setSavingsTarget(data.plan.savingsTarget ? String(data.plan.savingsTarget) : "");
-    } catch (err: any) {
+    },
+    onError: (err) => {
       toast({
         title: "Failed to load money plan",
         description: err.message,
         type: "error",
       });
-    } finally {
-      setLoading(false);
-    }
-  }, [monthKey, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  const dashboard = dashboardData ?? null;
 
   const handleSavePlan = async (e: React.FormEvent) => {
     e.preventDefault();

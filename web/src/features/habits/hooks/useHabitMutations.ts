@@ -6,12 +6,14 @@ import { HABIT_QUERY_KEYS } from "./useHabits";
 import { REMINDER_QUERY_KEYS } from "@/features/reminders";
 import { CreateHabitInput, UpdateHabitInput, LogHabitInput } from "@/server/validators/habit.validator";
 import { useToast } from "@/components/ui/toast";
+import { invalidateClientCache } from "@/lib/swr-cache";
 
 export function useHabitMutations() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const invalidateHabitQueries = () => {
+    invalidateClientCache("habits");
     queryClient.invalidateQueries({ queryKey: HABIT_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: ["today"] });

@@ -30,6 +30,8 @@ import { useToast } from "@/components/ui/toast";
 import { ICredential } from "@/types";
 import { CredentialApiClient } from "../services/credential.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { invalidateClientCache, stableClientKey } from "@/lib/swr-cache";
 import {
   getVaultPinStatusAction,
   lockVaultAction,
@@ -65,8 +67,6 @@ function isSafeHttpUrl(url?: string): boolean {
 export function CredentialsDashboard() {
   const { toast } = useToast();
 
-  const [credentials, setCredentials] = useState<ICredential[]>([]);
-  const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
@@ -112,7 +112,7 @@ export function CredentialsDashboard() {
         if (prev <= 1) {
           setVaultUnlocked(false);
           setRevealedSecrets({});
-          setCredentials([]);
+          invalidateClientCache("credentials");
           return 0;
         }
         return prev - 1;
@@ -121,24 +121,26 @@ export function CredentialsDashboard() {
     return () => clearInterval(timer);
   }, [hasPin, vaultUnlocked, unlockSecondsLeft]);
 
-  const loadCredentials = useCallback(async () => {
-    if (!vaultChecked) return;
-    if (hasPin && !vaultUnlocked) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const list = await CredentialApiClient.list({
-        category: categoryFilter,
-        search: debouncedSearch.trim() || undefined,
-      });
-      setCredentials(list);
-    } catch (err: any) {
+  const queryParams = {
+    category: categoryFilter,
+    search: debouncedSearch.trim() || undefined,
+  };
+  const cacheKey = stableClientKey("credentials:list", queryParams);
+  const vaultReadyForRead = vaultChecked && (!hasPin || vaultUnlocked);
+
+  const {
+    data: credentialsList,
+    isLoading: credLoading,
+    refresh: loadCredentials,
+  } = useVersionedData<ICredential[]>({
+    domain: "credentials",
+    cacheKey,
+    enabled: vaultReadyForRead,
+    fetcher: () => CredentialApiClient.list(queryParams),
+    onError: (err) => {
       if (String(err.message || "").toLowerCase().includes("locked")) {
         setVaultUnlocked(false);
         setRevealedSecrets({});
-        setCredentials([]);
       } else {
         toast({
           title: "Error loading credentials",
@@ -146,21 +148,18 @@ export function CredentialsDashboard() {
           type: "error",
         });
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [vaultChecked, hasPin, vaultUnlocked, categoryFilter, debouncedSearch, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadCredentials();
-  }, [loadCredentials]);
+  const credentials = vaultReadyForRead ? credentialsList ?? [] : [];
+  const loading = !vaultChecked || (vaultReadyForRead && credLoading);
 
   const handleLockNow = async () => {
     await lockVaultAction().catch(() => undefined);
     setVaultUnlocked(false);
     setUnlockSecondsLeft(0);
     setRevealedSecrets({});
-    setCredentials([]);
+    invalidateClientCache("credentials");
     toast({ title: "Vault locked", type: "info" });
   };
 

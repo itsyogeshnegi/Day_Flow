@@ -7,6 +7,7 @@ import {
   interviewQuerySchema,
 } from "@/server/validators/interview.validator";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getInterviewsAction(params?: {
   status?: string;
@@ -23,12 +24,15 @@ export async function getInterviewsAction(params?: {
     throw new Error("Invalid interview query parameters");
   }
 
-  const [interviews, summary] = await Promise.all([
-    InterviewRepository.findInterviews(user.userId, parsed.data),
-    InterviewRepository.getSummary(user.userId),
-  ]);
+  const key = stableCacheKey("interviews:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "interviews", key, async () => {
+    const [interviews, summary] = await Promise.all([
+      InterviewRepository.findInterviews(user.userId, parsed.data),
+      InterviewRepository.getSummary(user.userId),
+    ]);
 
-  return serialize({ interviews, summary });
+    return serialize({ interviews, summary });
+  });
 }
 
 export async function createInterviewAction(payload: Record<string, any>) {
@@ -43,6 +47,7 @@ export async function createInterviewAction(payload: Record<string, any>) {
   }
 
   const created = await InterviewRepository.createInterview(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "interviews");
   return serialize(created);
 }
 
@@ -59,6 +64,7 @@ export async function updateInterviewAction(id: string, payload: Record<string, 
 
   const updated = await InterviewRepository.updateInterview(user.userId, id, parsed.data);
   if (!updated) throw new Error("Interview not found");
+  await bumpDomainVersion(user.userId, "interviews");
   return serialize(updated);
 }
 
@@ -81,6 +87,7 @@ export async function advanceInterviewRoundAction(
     notes: nextRound.notes?.trim() || "",
   });
   if (!updated) throw new Error("Interview not found");
+  await bumpDomainVersion(user.userId, "interviews");
   return serialize(updated);
 }
 
@@ -88,5 +95,6 @@ export async function deleteInterviewAction(id: string) {
   const user = await requireAuthUser();
   const deleted = await InterviewRepository.deleteInterview(user.userId, id);
   if (!deleted) throw new Error("Interview not found");
+  await bumpDomainVersion(user.userId, "interviews");
   return { deleted: true };
 }

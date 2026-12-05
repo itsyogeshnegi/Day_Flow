@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Briefcase,
@@ -38,6 +38,8 @@ import { useToast } from "@/components/ui/toast";
 import { IInterview, IInterviewSummary, InterviewStatus } from "@/types";
 import { InterviewApiClient } from "../services/interview.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { stableClientKey } from "@/lib/swr-cache";
 
 const InterviewDialog = dynamic(
   () => import("./InterviewDialog").then((m) => m.InterviewDialog),
@@ -117,10 +119,6 @@ const SOURCE_LABELS: Record<string, string> = {
 export function InterviewsDashboard() {
   const { toast } = useToast();
 
-  const [interviews, setInterviews] = useState<IInterview[]>([]);
-  const [summary, setSummary] = useState<IInterviewSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -131,30 +129,32 @@ export function InterviewsDashboard() {
   const [nextRoundTarget, setNextRoundTarget] = useState<IInterview | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<IInterview | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const payload = await InterviewApiClient.list({
-        status: statusFilter,
-        sourceType: sourceFilter,
-        search: debouncedSearch.trim() || undefined,
-      });
-      setInterviews(payload.interviews);
-      setSummary(payload.summary);
-    } catch (err: any) {
+  const queryParams = {
+    status: statusFilter,
+    sourceType: sourceFilter,
+    search: debouncedSearch.trim() || undefined,
+  };
+  const cacheKey = stableClientKey("interviews:list", queryParams);
+
+  const {
+    data: payload,
+    isLoading: loading,
+    refresh: loadData,
+  } = useVersionedData<{ interviews: IInterview[]; summary: IInterviewSummary }>({
+    domain: "interviews",
+    cacheKey,
+    fetcher: () => InterviewApiClient.list(queryParams),
+    onError: (err) => {
       toast({
         title: "Error loading interviews",
         description: err.message,
         type: "error",
       });
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, sourceFilter, debouncedSearch, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const interviews = payload?.interviews ?? [];
+  const summary = payload?.summary ?? null;
 
   const [prepTarget, setPrepTarget] = useState<IInterview | null>(null);
   const [prepLoading, setPrepLoading] = useState(false);

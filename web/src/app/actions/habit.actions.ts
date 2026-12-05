@@ -11,6 +11,7 @@ import {
   LogHabitInput,
 } from "@/server/validators/habit.validator";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getHabitsAction(params: {
   category?: string;
@@ -28,8 +29,11 @@ export async function getHabitsAction(params: {
   if (!parsed.success) {
     throw new Error("Invalid habit query parameters");
   }
-  const habits = await HabitService.listHabits(user.userId, parsed.data);
-  return serialize(habits);
+  const key = stableCacheKey("habits:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "habits", key, async () => {
+    const habits = await HabitService.listHabits(user.userId, parsed.data);
+    return serialize(habits);
+  });
 }
 
 export async function getHabitByIdAction(id: string) {
@@ -46,6 +50,7 @@ export async function createHabitAction(input: CreateHabitInput) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const habit = await HabitService.createHabit(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(habit);
 }
 
@@ -57,6 +62,7 @@ export async function updateHabitAction(id: string, input: UpdateHabitInput) {
   }
   const habit = await HabitService.updateHabit(user.userId, id, parsed.data);
   if (!habit) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(habit);
 }
 
@@ -64,6 +70,7 @@ export async function archiveHabitAction(id: string) {
   const user = await requireAuthUser();
   const habit = await HabitService.archiveHabit(user.userId, id);
   if (!habit) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(habit);
 }
 
@@ -71,6 +78,7 @@ export async function restoreHabitAction(id: string) {
   const user = await requireAuthUser();
   const habit = await HabitService.restoreHabit(user.userId, id);
   if (!habit) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(habit);
 }
 
@@ -78,13 +86,18 @@ export async function deleteHabitAction(id: string) {
   const user = await requireAuthUser();
   const deleted = await HabitService.deleteHabit(user.userId, id);
   if (!deleted) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return { deleted: true };
 }
 
 export async function getTodayHabitsAction(date?: string, timezone?: string) {
   const user = await requireAuthUser();
-  const data = await HabitService.getTodayHabits(user.userId, timezone, date);
-  return serialize(data);
+  return withVersionedCache(
+    user.userId,
+    "habits",
+    stableCacheKey("habits:today", { date, timezone }),
+    async () => serialize(await HabitService.getTodayHabits(user.userId, timezone, date))
+  );
 }
 
 export async function getHabitLogsAction(
@@ -104,6 +117,7 @@ export async function logHabitAction(id: string, input: LogHabitInput) {
   }
   const result = await HabitService.logHabit(user.userId, id, parsed.data);
   if (!result) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(result);
 }
 
@@ -111,6 +125,7 @@ export async function undoHabitLogAction(id: string, dateKey: string) {
   const user = await requireAuthUser();
   const result = await HabitService.undoLog(user.userId, id, dateKey);
   if (!result) throw new Error("Habit not found");
+  await bumpDomainVersion(user.userId, "habits");
   return serialize(result);
 }
 
@@ -123,6 +138,8 @@ export async function getHabitStatsAction(id: string) {
 
 export async function getHabitSummaryAction() {
   const user = await requireAuthUser();
-  const summary = await HabitService.getSummary(user.userId);
-  return serialize(summary);
+  return withVersionedCache(user.userId, "habits", "habits:summary", async () => {
+    const summary = await HabitService.getSummary(user.userId);
+    return serialize(summary);
+  });
 }

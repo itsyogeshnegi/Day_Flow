@@ -3,6 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarApiClient } from "../services/calendar.api";
 import { ICalendarEntry } from "@/types";
+import {
+  checkAndFetchVersioned,
+  readClientSnapshot,
+  stableClientKey,
+} from "@/lib/swr-cache";
 
 export const CALENDAR_QUERY_KEYS = {
   all: ["calendar"] as const,
@@ -19,10 +24,18 @@ export function useCalendar(params: {
   includeEvents?: boolean;
   category?: string;
 }) {
+  const cacheKey = stableClientKey("calendar:feed", params);
+  const enabled = !!params.from && !!params.to;
   return useQuery<ICalendarEntry[], Error>({
     queryKey: CALENDAR_QUERY_KEYS.feed(params),
-    queryFn: () => CalendarApiClient.getCalendarFeed(params),
-    enabled: !!params.from && !!params.to,
-    staleTime: 1000 * 30, // 30s
+    initialData: () => (enabled ? readClientSnapshot<ICalendarEntry[]>(cacheKey)?.data : undefined),
+    queryFn: async () =>
+      (
+        await checkAndFetchVersioned("calendar", cacheKey, () =>
+          CalendarApiClient.getCalendarFeed(params)
+        )
+      ).data,
+    enabled,
+    staleTime: 2000,
   });
 }

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { IUser } from "@/types";
 import { getMeAction, updateMeAction } from "@/app/actions/auth.actions";
+import { setClientCacheUserScope } from "@/lib/swr-cache";
 
 interface UserContextType {
   user: IUser | null;
@@ -41,7 +42,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await getMeAction();
       if (data) {
+        setClientCacheUserScope(data._id);
         setUser(data);
+      } else {
+        setClientCacheUserScope(null);
       }
     } catch {
       // keep existing state on transient error

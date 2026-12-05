@@ -11,6 +11,7 @@ import {
   UpdateEventInput,
 } from "@/server/validators/event.validator";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getCalendarFeedAction(params: {
   from: string;
@@ -32,8 +33,11 @@ export async function getCalendarFeedAction(params: {
   if (!parsed.success) {
     throw new Error("Invalid calendar query parameters");
   }
-  const entries = await CalendarService.getCalendarFeed(user.userId, parsed.data);
-  return serialize(entries);
+  const key = stableCacheKey("calendar:feed", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "calendar", key, async () => {
+    const entries = await CalendarService.getCalendarFeed(user.userId, parsed.data);
+    return serialize(entries);
+  });
 }
 
 export async function getEventsAction(start?: string, end?: string, category?: string) {
@@ -48,13 +52,16 @@ export async function getEventsAction(start?: string, end?: string, category?: s
   if (!parsed.success) {
     throw new Error("Invalid event query parameters");
   }
-  const events = await EventRepository.findEvents(
-    user.userId,
-    parsed.data.start,
-    parsed.data.end,
-    parsed.data.category
-  );
-  return serialize(events);
+  const key = stableCacheKey("calendar:events", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "calendar", key, async () => {
+    const events = await EventRepository.findEvents(
+      user.userId,
+      parsed.data.start,
+      parsed.data.end,
+      parsed.data.category
+    );
+    return serialize(events);
+  });
 }
 
 export async function getEventByIdAction(id: string) {
@@ -71,6 +78,7 @@ export async function createEventAction(input: CreateEventInput) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const event = await EventRepository.createEvent(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "calendar");
   return serialize(event);
 }
 
@@ -82,6 +90,7 @@ export async function updateEventAction(id: string, input: UpdateEventInput) {
   }
   const updated = await EventRepository.updateEvent(user.userId, id, parsed.data);
   if (!updated) throw new Error("Event not found");
+  await bumpDomainVersion(user.userId, "calendar");
   return serialize(updated);
 }
 
@@ -89,5 +98,6 @@ export async function deleteEventAction(id: string) {
   const user = await requireAuthUser();
   const deleted = await EventRepository.deleteEvent(user.userId, id);
   if (!deleted) throw new Error("Event not found");
+  await bumpDomainVersion(user.userId, "calendar");
   return { deleted: true };
 }

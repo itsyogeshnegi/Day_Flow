@@ -7,6 +7,7 @@ import {
   subscriptionQuerySchema,
 } from "@/server/validators/subscription.validator";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getSubscriptionsAction(params?: {
   kind?: string;
@@ -24,11 +25,14 @@ export async function getSubscriptionsAction(params?: {
   if (!parsed.success) {
     throw new Error("Invalid subscription query parameters");
   }
-  const [subscriptions, summary] = await Promise.all([
-    SubscriptionRepository.findSubscriptions(user.userId, parsed.data),
-    SubscriptionRepository.getSummary(user.userId),
-  ]);
-  return serialize({ subscriptions, summary });
+  const key = stableCacheKey("subscriptions:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "subscriptions", key, async () => {
+    const [subscriptions, summary] = await Promise.all([
+      SubscriptionRepository.findSubscriptions(user.userId, parsed.data),
+      SubscriptionRepository.getSummary(user.userId),
+    ]);
+    return serialize({ subscriptions, summary });
+  });
 }
 
 export async function createSubscriptionAction(payload: Record<string, any>) {
@@ -41,6 +45,7 @@ export async function createSubscriptionAction(payload: Record<string, any>) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const created = await SubscriptionRepository.createSubscription(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "subscriptions");
   return serialize(created);
 }
 
@@ -55,6 +60,7 @@ export async function updateSubscriptionAction(id: string, payload: Record<strin
   }
   const updated = await SubscriptionRepository.updateSubscription(user.userId, id, parsed.data);
   if (!updated) throw new Error("Subscription not found");
+  await bumpDomainVersion(user.userId, "subscriptions");
   return serialize(updated);
 }
 
@@ -62,6 +68,7 @@ export async function renewSubscriptionAction(id: string) {
   const user = await requireAuthUser();
   const renewed = await SubscriptionRepository.advanceBillingCycle(user.userId, id);
   if (!renewed) throw new Error("Subscription not found");
+  await bumpDomainVersion(user.userId, "subscriptions");
   return serialize(renewed);
 }
 
@@ -69,5 +76,6 @@ export async function deleteSubscriptionAction(id: string) {
   const user = await requireAuthUser();
   const deleted = await SubscriptionRepository.deleteSubscription(user.userId, id);
   if (!deleted) throw new Error("Subscription not found");
+  await bumpDomainVersion(user.userId, "subscriptions");
   return { deleted: true };
 }

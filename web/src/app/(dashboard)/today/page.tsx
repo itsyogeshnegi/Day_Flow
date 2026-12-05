@@ -34,6 +34,7 @@ import {
 import { useHabitMutations } from "@/features/habits";
 import { useUserProfile } from "@/components/layout/user-provider";
 import { getTodayDashboardAction } from "@/app/actions/today.actions";
+import { checkAndFetchVersioned, readClientSnapshot } from "@/lib/swr-cache";
 
 const TaskDialog = dynamic(
   () => import("@/features/tasks/components/TaskDialog").then((m) => m.TaskDialog),
@@ -52,11 +53,20 @@ export default function TodayDashboardPage() {
 
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
-  // Single batched Server Action for the entire Today dashboard
+  // Single batched Server Action for the entire Today dashboard with Redis SWR version check
   const { data: dashboard, isLoading: dashboardLoading } = useQuery({
     queryKey: ["today", "dashboard"],
-    queryFn: () => getTodayDashboardAction(),
-    staleTime: 60_000,
+    initialData: () =>
+      readClientSnapshot<Awaited<ReturnType<typeof getTodayDashboardAction>>>(
+        "today:dashboard"
+      )?.data,
+    queryFn: async () =>
+      (
+        await checkAndFetchVersioned("today", "today:dashboard", () =>
+          getTodayDashboardAction()
+        )
+      ).data,
+    staleTime: 2000,
   });
 
   const tasksData = dashboard?.tasksData;

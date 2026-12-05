@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Plus,
@@ -26,6 +26,8 @@ import { useToast } from "@/components/ui/toast";
 import { ISavedCard } from "@/types";
 import { CardApiClient } from "../services/card.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { stableClientKey } from "@/lib/swr-cache";
 
 const CardDialog = dynamic(
   () => import("./CardDialog").then((m) => m.CardDialog),
@@ -44,8 +46,6 @@ function formatGroupedCardNumber(num: string, revealed: boolean): string {
 export function CardsDashboard() {
   const { toast } = useToast();
 
-  const [cards, setCards] = useState<ISavedCard[]>([]);
-  const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
@@ -57,28 +57,30 @@ export function CardsDashboard() {
   const [editingCard, setEditingCard] = useState<ISavedCard | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ISavedCard | null>(null);
 
-  const loadCards = useCallback(async () => {
-    setLoading(true);
-    try {
-      const list = await CardApiClient.list({
-        cardType: typeFilter,
-        search: debouncedSearch.trim() || undefined,
-      });
-      setCards(list);
-    } catch (err: any) {
+  const queryParams = {
+    cardType: typeFilter,
+    search: debouncedSearch.trim() || undefined,
+  };
+  const cacheKey = stableClientKey("cards:list", queryParams);
+
+  const {
+    data: cardsList,
+    isLoading: loading,
+    refresh: loadCards,
+  } = useVersionedData<ISavedCard[]>({
+    domain: "cards",
+    cacheKey,
+    fetcher: () => CardApiClient.list(queryParams),
+    onError: (err) => {
       toast({
         title: "Error loading cards",
         description: err.message,
         type: "error",
       });
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter, debouncedSearch, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadCards();
-  }, [loadCards]);
+  const cards = cardsList ?? [];
 
   const handleSave = async (payload: Partial<ISavedCard>) => {
     if (editingCard) {

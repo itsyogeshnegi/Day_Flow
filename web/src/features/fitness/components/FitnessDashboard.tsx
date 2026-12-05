@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Camera,
@@ -23,6 +23,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { IExerciseEntry, IFitnessDashboard, IFoodEntry } from "@/types";
 import { FitnessApiClient } from "../services/fitness.api";
+import { useVersionedData } from "@/hooks/useVersionedData";
+import { stableClientKey } from "@/lib/swr-cache";
 
 const FoodScannerDialog = dynamic(
   () => import("./FoodScannerDialog").then((m) => m.FoodScannerDialog),
@@ -62,8 +64,6 @@ export function FitnessDashboard() {
   const { toast } = useToast();
 
   const [dateKey, setDateKey] = useState(getLocalTodayKey);
-  const [dashboard, setDashboard] = useState<IFitnessDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
 
   // Goal inputs
   const [calorieGoalInput, setCalorieGoalInput] = useState("2000");
@@ -76,27 +76,28 @@ export function FitnessDashboard() {
   const [deleteFoodTarget, setDeleteFoodTarget] = useState<IFoodEntry | null>(null);
   const [deleteExerciseTarget, setDeleteExerciseTarget] = useState<IExerciseEntry | null>(null);
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await FitnessApiClient.getDashboard(dateKey);
-      setDashboard(data);
+  const {
+    data: dashboardData,
+    isLoading: loading,
+    refresh: loadDashboard,
+  } = useVersionedData<IFitnessDashboard>({
+    domain: "fitness",
+    cacheKey: stableClientKey("fitness:dashboard", { dateKey }),
+    fetcher: () => FitnessApiClient.getDashboard(dateKey),
+    onData: (data) => {
       setCalorieGoalInput(String(data.goal.dailyCalorieGoal));
       setBurnGoalInput(String(data.goal.dailyBurnGoal));
-    } catch (err: any) {
+    },
+    onError: (err) => {
       toast({
         title: "Failed to load food & fitness log",
         description: err.message,
         type: "error",
       });
-    } finally {
-      setLoading(false);
-    }
-  }, [dateKey, toast]);
+    },
+  });
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  const dashboard = dashboardData ?? null;
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();

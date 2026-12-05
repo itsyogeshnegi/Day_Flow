@@ -5,12 +5,14 @@ import { TaskApiClient } from "../services/task.api";
 import { TASK_QUERY_KEYS } from "./useTasks";
 import { CreateTaskInput, UpdateTaskInput, SubtaskUpdateInput } from "@/server/validators/task.validator";
 import { useToast } from "@/components/ui/toast";
+import { invalidateClientCache } from "@/lib/swr-cache";
 
 export function useTaskMutations() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const invalidateTaskQueries = () => {
+    invalidateClientCache("tasks");
     queryClient.invalidateQueries({ queryKey: TASK_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: ["today"] });
     queryClient.invalidateQueries({ queryKey: ["analytics"] });

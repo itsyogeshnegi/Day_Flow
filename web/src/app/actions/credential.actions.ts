@@ -9,6 +9,7 @@ import {
 import { checkRateLimit } from "@/server/utils/rate-limit";
 import { requireVaultUnlockedIfPinSet } from "@/lib/vault-pin";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getCredentialsAction(params?: {
   category?: string;
@@ -23,8 +24,11 @@ export async function getCredentialsAction(params?: {
   if (!parsed.success) {
     throw new Error("Invalid credential query parameters");
   }
-  const credentials = await CredentialRepository.findCredentials(user.userId, parsed.data);
-  return serialize(credentials);
+  const key = stableCacheKey("credentials:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "credentials", key, async () => {
+    const credentials = await CredentialRepository.findCredentials(user.userId, parsed.data);
+    return serialize(credentials);
+  });
 }
 
 export async function revealCredentialAction(id: string) {
@@ -56,6 +60,7 @@ export async function createCredentialAction(payload: Record<string, any>) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const created = await CredentialRepository.createCredential(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "credentials");
   return serialize(created);
 }
 
@@ -75,6 +80,7 @@ export async function updateCredentialAction(id: string, payload: Record<string,
   }
   const updated = await CredentialRepository.updateCredential(user.userId, id, parsed.data);
   if (!updated) throw new Error("Credential not found");
+  await bumpDomainVersion(user.userId, "credentials");
   return serialize(updated);
 }
 
@@ -83,5 +89,6 @@ export async function deleteCredentialAction(id: string) {
   await requireVaultUnlockedIfPinSet(user.userId);
   const deleted = await CredentialRepository.deleteCredential(user.userId, id);
   if (!deleted) throw new Error("Credential not found");
+  await bumpDomainVersion(user.userId, "credentials");
   return { deleted: true };
 }

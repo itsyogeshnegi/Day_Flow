@@ -9,8 +9,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 1000 * 60, // 1 minute
+            staleTime: 2000, // Quick 2s cooldown; mounts run lightweight Redis version check in background
+            gcTime: 1000 * 60 * 30, // Keep query cache for 30 minutes across route switches
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
             retry: 1,
           },
         },

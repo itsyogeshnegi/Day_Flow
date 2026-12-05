@@ -27,6 +27,7 @@ import type {
   DailyBriefingResult,
   ParsedAiQuickAdd,
 } from "@/server/services/gemini.service";
+import { invalidateClientCache } from "@/lib/swr-cache";
 
 function getLocalTodayKey(): string {
   const now = new Date();
@@ -104,6 +105,13 @@ export function AiAssistantBar() {
       });
       setParsedPreview(null);
       setPrompt("");
+      if (res.entityType === "interview") {
+        invalidateClientCache("interviews");
+      } else if (res.entityType === "emi" || res.entityType === "subscription") {
+        invalidateClientCache("subscriptions");
+      } else {
+        invalidateClientCache("tasks");
+      }
       await queryClient.invalidateQueries({ queryKey: ["today", "dashboard"] });
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
     } catch (err: any) {

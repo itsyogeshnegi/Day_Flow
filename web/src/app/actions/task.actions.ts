@@ -12,6 +12,7 @@ import {
 } from "@/server/validators/task.validator";
 import { checkRateLimit } from "@/server/utils/rate-limit";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion, stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export async function getTasksAction(params: Record<string, any> = {}) {
   const user = await requireAuthUser();
@@ -33,8 +34,11 @@ export async function getTasksAction(params: Record<string, any> = {}) {
   if (!parsed.success) {
     throw new Error("Invalid query parameters");
   }
-  const result = await TaskService.listTasks(user.userId, parsed.data);
-  return serialize({ tasks: result.tasks, pagination: result.pagination });
+  const key = stableCacheKey("tasks:list", parsed.data as Record<string, unknown>);
+  return withVersionedCache(user.userId, "tasks", key, async () => {
+    const result = await TaskService.listTasks(user.userId, parsed.data);
+    return serialize({ tasks: result.tasks, pagination: result.pagination });
+  });
 }
 
 export async function getTaskByIdAction(taskId: string) {
@@ -55,6 +59,7 @@ export async function createTaskAction(input: CreateTaskInput) {
     throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
   }
   const created = await TaskService.createTask(user.userId, parsed.data);
+  await bumpDomainVersion(user.userId, "tasks");
   return serialize(created);
 }
 
@@ -66,6 +71,7 @@ export async function updateTaskAction(taskId: string, input: UpdateTaskInput) {
   }
   const updated = await TaskService.updateTask(user.userId, taskId, parsed.data);
   if (!updated) throw new Error("Task not found");
+  await bumpDomainVersion(user.userId, "tasks");
   return serialize(updated);
 }
 
@@ -73,6 +79,7 @@ export async function deleteTaskAction(taskId: string) {
   const user = await requireAuthUser();
   const deleted = await TaskService.deleteTask(user.userId, taskId);
   if (!deleted) throw new Error("Task not found");
+  await bumpDomainVersion(user.userId, "tasks");
   return { deleted: true };
 }
 
@@ -80,6 +87,7 @@ export async function completeTaskAction(taskId: string) {
   const user = await requireAuthUser();
   const task = await TaskService.completeTask(user.userId, taskId);
   if (!task) throw new Error("Task not found");
+  await bumpDomainVersion(user.userId, "tasks");
   return serialize(task);
 }
 
@@ -87,6 +95,7 @@ export async function reopenTaskAction(taskId: string) {
   const user = await requireAuthUser();
   const task = await TaskService.reopenTask(user.userId, taskId);
   if (!task) throw new Error("Task not found");
+  await bumpDomainVersion(user.userId, "tasks");
   return serialize(task);
 }
 
@@ -102,11 +111,16 @@ export async function updateSubtaskAction(
   }
   const updated = await TaskService.updateSubtask(user.userId, taskId, subtaskId, parsed.data);
   if (!updated) throw new Error("Task or subtask not found");
+  await bumpDomainVersion(user.userId, "tasks");
   return serialize(updated);
 }
 
 export async function getTaskSummaryAction(timezone = "Asia/Kolkata") {
   const user = await requireAuthUser();
-  const summary = await TaskService.getTaskSummary(user.userId, timezone);
-  return serialize(summary);
+  return withVersionedCache(
+    user.userId,
+    "tasks",
+    stableCacheKey("tasks:summary", { timezone }),
+    async () => serialize(await TaskService.getTaskSummary(user.userId, timezone))
+  );
 }

@@ -8,6 +8,7 @@ import {
 import { checkRateLimit } from "@/server/utils/rate-limit";
 import { AnalyticsExportType } from "@/features/analytics/types/analytics.types";
 import { requireAuthUser, serialize } from "./_action-utils";
+import { stableCacheKey, withVersionedCache } from "@/server/cache/redis";
 
 export interface AnalyticsActionParams {
   period?: string;
@@ -34,50 +35,64 @@ function parseAnalyticsParams(params?: AnalyticsActionParams, defaultTz = "Asia/
 export async function getAnalyticsSummaryAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const summary = await AnalyticsService.getAnalyticsSummary(user.userId, query);
-  return serialize(summary);
+  const key = stableCacheKey("analytics:summary", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getAnalyticsSummary(user.userId, query))
+  );
 }
 
 export async function getTaskAnalyticsAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getTaskAnalytics(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:tasks", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getTaskAnalytics(user.userId, query))
+  );
 }
 
 export async function getHabitAnalyticsAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getHabitAnalytics(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:habits", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getHabitAnalytics(user.userId, query))
+  );
 }
 
 export async function getFocusAnalyticsAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getFocusAnalytics(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:focus", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getFocusAnalytics(user.userId, query))
+  );
 }
 
 export async function getProductivityTrendsAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getProductivityTrends(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:trends", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getProductivityTrends(user.userId, query))
+  );
 }
 
 export async function getPeriodComparisonAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getPeriodComparison(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:comparison", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getPeriodComparison(user.userId, query))
+  );
 }
 
 export async function getAnalyticsReportsAction(params?: AnalyticsActionParams) {
   const user = await requireAuthUser();
   const query = parseAnalyticsParams(params, user.timezone || "Asia/Kolkata");
-  const data = await AnalyticsService.getReports(user.userId, query);
-  return serialize(data);
+  const key = stableCacheKey("analytics:reports", query as unknown as Record<string, unknown>);
+  return withVersionedCache(user.userId, "analytics", key, async () =>
+    serialize(await AnalyticsService.getReports(user.userId, query))
+  );
 }
 
 export async function exportAnalyticsCsvAction(

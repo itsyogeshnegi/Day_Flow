@@ -6,12 +6,14 @@ import { CALENDAR_QUERY_KEYS } from "./useCalendar";
 import { REMINDER_QUERY_KEYS } from "@/features/reminders";
 import { CreateEventInput, UpdateEventInput } from "@/server/validators/event.validator";
 import { useToast } from "@/components/ui/toast";
+import { invalidateClientCache } from "@/lib/swr-cache";
 
 export function useEventMutations() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const invalidateCalendarQueries = () => {
+    invalidateClientCache("calendar");
     queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEYS.all });
     queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEYS.events() });
     queryClient.invalidateQueries({ queryKey: REMINDER_QUERY_KEYS.all });

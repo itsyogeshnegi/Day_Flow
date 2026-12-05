@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAuthUser, serialize } from "./_action-utils";
+import { bumpDomainVersion } from "@/server/cache/redis";
 import {
   DEFAULT_GEMINI_MODEL,
   GeminiService,
@@ -58,6 +59,7 @@ export async function createParsedItemWithAiAction(payload: ParsedAiQuickAdd) {
       tags: [],
       subtasks: [],
     });
+    await bumpDomainVersion(user.userId, "tasks");
     return serialize({ entityType: "task" as const, record: created });
   }
 
@@ -92,6 +94,7 @@ export async function createParsedItemWithAiAction(payload: ParsedAiQuickAdd) {
       notes: item.notes || "",
       color: "#6366f1",
     });
+    await bumpDomainVersion(user.userId, "interviews");
     return serialize({ entityType: "interview" as const, record: created });
   }
 
@@ -123,6 +126,7 @@ export async function createParsedItemWithAiAction(payload: ParsedAiQuickAdd) {
       notes: "",
       color: "#06b6d4",
     });
+    await bumpDomainVersion(user.userId, "subscriptions");
     return serialize({ entityType: "emi" as const, record: created });
   }
 
@@ -147,6 +151,7 @@ export async function createParsedItemWithAiAction(payload: ParsedAiQuickAdd) {
     notes: "",
     color: "#6366f1",
   });
+  await bumpDomainVersion(user.userId, "subscriptions");
   return serialize({ entityType: "subscription" as const, record: created });
 }
 
