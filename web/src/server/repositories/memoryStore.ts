@@ -17,6 +17,9 @@ export interface InMemoryDb {
   cashflowEntries: any[];
   cashflowPlans: any[];
   vaultPinHashes: Record<string, string>;
+  foodEntries: any[];
+  exerciseEntries: any[];
+  fitnessGoals: Record<string, { dailyCalorieGoal: number; dailyBurnGoal: number }>;
   interviews: IInterview[];
 }
 
@@ -599,6 +602,9 @@ if (!global.__dayflow_memory_db__) {
     cashflowEntries: [],
     cashflowPlans: [],
     vaultPinHashes: {},
+    foodEntries: [],
+    exerciseEntries: [],
+    fitnessGoals: {},
     interviews: [],
   };
 }

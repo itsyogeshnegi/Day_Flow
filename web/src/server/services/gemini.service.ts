@@ -9,9 +9,16 @@ function isTransientCapacityError(err: unknown): boolean {
   return /\b(503|429|UNAVAILABLE|high demand|overloaded|rate limit)\b/i.test(msg);
 }
 
+type JsonInteractionInput =
+  | string
+  | Array<
+      | { type: "text"; text: string }
+      | { type: "image"; data: string; mime_type: string }
+    >;
+
 async function createJsonInteraction(params: {
   system_instruction: string;
-  input: string;
+  input: JsonInteractionInput;
   schema: Record<string, unknown>;
 }) {
   const ai = getClient();
@@ -144,6 +151,19 @@ export const dailyBriefingSchema = z.object({
 });
 
 export type DailyBriefingResult = z.infer<typeof dailyBriefingSchema>;
+
+export const analyzedFoodSchema = z.object({
+  foodName: z.string().trim().min(1).max(160),
+  mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional().default("lunch"),
+  portionSize: z.string().trim().max(100).optional().default("1 serving"),
+  calories: z.coerce.number().min(0).max(20000),
+  proteinGrams: z.coerce.number().min(0).max(2000).optional().default(0),
+  carbsGrams: z.coerce.number().min(0).max(2000).optional().default(0),
+  fatGrams: z.coerce.number().min(0).max(2000).optional().default(0),
+  confidenceNote: z.string().trim().max(500).optional().default(""),
+});
+
+export type AnalyzedFoodResult = z.infer<typeof analyzedFoodSchema>;
 
 export const interviewPrepSchema = z.object({
   focusAreas: z.array(z.string().trim().min(1).max(200)).min(1).max(6),
@@ -302,5 +322,78 @@ Resolve relative dates like "today", "tomorrow", "next Monday" accurately agains
       throw new Error("Gemini returned an unexpected interview prep format.");
     }
     return parsed.data;
+  }
+
+  static async analyzeFoodPhoto(params: {
+    imageBase64: string;
+    mimeType: string;
+    mealHint?: string;
+  }): Promise<AnalyzedFoodResult> {
+    const cleanBase64 = params.imageBase64.replace(/^data:[^;]+;base64,/, "").trim();
+    const interaction = await createJsonInteraction({
+      system_instruction:
+        "You are an expert nutritionist & calorie estimator specializing in Indian and international meals. Inspect the food image carefully, identify all visible items and portion sizes, and return accurate estimated calories (kcal) and macronutrients (proteinGrams, carbsGrams, fatGrams) as JSON.",
+      input: [
+        {
+          type: "text",
+          text: params.mealHint
+            ? `Analyze this ${params.mealHint} meal photo and estimate total calories, portion size, protein, carbs, and fat.`
+            : "Analyze this food photo and estimate foodName, mealType, portionSize, calories, proteinGrams, carbsGrams, fatGrams, and a concise confidenceNote listing detected items.",
+        },
+        {
+          type: "image",
+          data: cleanBase64,
+          mime_type: params.mimeType,
+        },
+      ],
+      schema: {
+        type: "object",
+        properties: {
+          foodName: {
+            type: "string",
+            description: "Concise name of the meal or food items visible in the photo",
+          },
+          mealType: {
+            type: "string",
+            enum: ["breakfast", "lunch", "dinner", "snack"],
+          },
+          portionSize: {
+            type: "string",
+            description: "Estimated portion size, e.g. '1 plate (~350g)' or '2 slices'",
+          },
+          calories: { type: "number", description: "Estimated total calories in kcal" },
+          proteinGrams: { type: "number" },
+          carbsGrams: { type: "number" },
+          fatGrams: { type: "number" },
+          confidenceNote: {
+            type: "string",
+            description: "Brief breakdown of items identified and assumptions",
+          },
+        },
+        required: [
+          "foodName",
+          "mealType",
+          "portionSize",
+          "calories",
+          "proteinGrams",
+          "carbsGrams",
+          "fatGrams",
+          "confidenceNote",
+        ],
+      },
+    });
+
+    const json = extractJsonText(interaction.output_text);
+    const parsed = analyzedFoodSchema.safeParse(json);
+    if (!parsed.success) {
+      throw new Error("Gemini could not extract nutrition data from this image.");
+    }
+    return {
+      ...parsed.data,
+      calories: Math.round(parsed.data.calories),
+      proteinGrams: Math.round(parsed.data.proteinGrams),
+      carbsGrams: Math.round(parsed.data.carbsGrams),
+      fatGrams: Math.round(parsed.data.fatGrams),
+    };
   }
 }

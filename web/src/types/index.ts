@@ -608,6 +608,72 @@ export interface ICashflowDashboard {
   }>;
 }
 
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+export type ExerciseActivityType =
+  | "running"
+  | "walking"
+  | "cycling"
+  | "gym"
+  | "yoga"
+  | "hiit"
+  | "swimming"
+  | "other";
+
+export interface IFoodEntry {
+  _id: string;
+  userId: string;
+  dateKey: string; // YYYY-MM-DD
+  mealType: MealType;
+  foodName: string;
+  portionSize: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  aiDetected: boolean;
+  confidenceNote?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IExerciseEntry {
+  _id: string;
+  userId: string;
+  dateKey: string; // YYYY-MM-DD
+  activityType: ExerciseActivityType;
+  title: string;
+  durationMinutes: number;
+  distanceKm?: number | null;
+  caloriesBurned: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IFitnessGoal {
+  dailyCalorieGoal: number;
+  dailyBurnGoal: number;
+}
+
+export interface IFitnessDashboard {
+  dateKey: string;
+  goal: IFitnessGoal;
+  foods: IFoodEntry[];
+  exercises: IExerciseEntry[];
+  summary: {
+    caloriesConsumed: number;
+    caloriesBurned: number;
+    netCalories: number;
+    remainingCalories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+    totalExerciseMinutes: number;
+    totalDistanceKm: number;
+  };
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;

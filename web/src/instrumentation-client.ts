@@ -13,6 +13,8 @@ initBotId({
     { path: "/interviews", method: "POST" },
     { path: "/subscriptions", method: "POST" },
     { path: "/cashflow", method: "POST" },
+    { path: "/fitness", method: "POST" },
+    { path: "/api/v1/fitness/analyze-food", method: "POST" },
     { path: "/cards", method: "POST" },
     { path: "/credentials", method: "POST" },
     { path: "/analytics", method: "POST" },
