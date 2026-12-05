@@ -1,9 +1,28 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Plus_Jakarta_Sans, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { QueryProvider } from "@/components/layout/query-provider";
 import { ClerkProvider } from "@clerk/nextjs";
 import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
+
+const fontSans = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const fontDisplay = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const fontMono = Source_Code_Pro({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -12,7 +31,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#090d16" },
+    { media: "(prefers-color-scheme: dark)", color: "#070B14" },
   ],
 };
 
@@ -59,7 +78,7 @@ export default function RootLayout({
   const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
   const content = (
-    <ThemeProvider defaultTheme="system" storageKey="dayflow-theme">
+    <ThemeProvider defaultTheme="dark" storageKey="dayflow-theme">
       <QueryProvider>
         {children}
         <PwaInstallPrompt />
@@ -68,7 +87,11 @@ export default function RootLayout({
   );
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable}`}
+    >
       <body className="min-h-screen bg-background text-foreground antialiased font-sans">
         {publishableKey && !publishableKey.includes("sample_key") ? (
           <ClerkProvider publishableKey={publishableKey}>

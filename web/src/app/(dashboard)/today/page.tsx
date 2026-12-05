@@ -1,36 +1,28 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
-  Circle,
-  Clock,
+  Check,
   Flame,
-  Calendar,
+  Clock,
   Plus,
-  ArrowRight,
-  Sparkles,
-  Target,
-  Briefcase,
+  TrendingUp,
   ListTodo,
   CalendarDays,
-  AlertCircle,
+  ArrowRight,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { IEvent, IInterview, IInterviewSummary } from "@/types";
+import { IEvent, IInterview, ISubscription } from "@/types";
 import { formatTime } from "@/lib/utils";
-import {
-  useTaskMutations,
-} from "@/features/tasks";
+import { useTaskMutations } from "@/features/tasks";
 import { useHabitMutations } from "@/features/habits";
 import { useUserProfile } from "@/components/layout/user-provider";
 import { getTodayDashboardAction } from "@/app/actions/today.actions";
@@ -45,6 +37,62 @@ const AiAssistantBar = dynamic(
   { ssr: false }
 );
 
+function getDaysUntil(dateKey: string): number {
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return 0;
+  const targetUtc = Date.UTC(y, m - 1, d);
+  return Math.round((targetUtc - todayUtc) / (1000 * 60 * 60 * 24));
+}
+
+function formatCountdownLabel(dateKey: string, duePrefix = false): string {
+  const days = getDaysUntil(dateKey);
+  if (days < 0) return duePrefix ? "Overdue" : `${Math.abs(days)}d ago`;
+  if (days === 0) return duePrefix ? "Due Today" : "Today";
+  if (days === 1) return duePrefix ? "Due Tomorrow" : "Tomorrow";
+  return `In ${days} days`;
+}
+
+function formatShortDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatTime24to12(time?: string): string {
+  if (!time || !/^\d{2}:\d{2}$/.test(time)) return "";
+  const [hh, mm] = time.split(":").map(Number);
+  const period = hh >= 12 ? "PM" : "AM";
+  const h12 = hh % 12 || 12;
+  return `${h12}:${String(mm).padStart(2, "0")} ${period}`;
+}
+
+function formatCurrency(amount: number, currency = "INR"): string {
+  const symbols: Record<string, string> = {
+    INR: "₹",
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+  };
+  const sym = symbols[currency] || `${currency} `;
+  const sign = amount < 0 ? "-" : "";
+  return `${sign}${sym}${Math.abs(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+const TIMELINE_ACCENT_BARS = [
+  "bg-emerald-500",
+  "bg-sky-400",
+  "bg-amber-500",
+  "bg-blue-600",
+];
+
+type TaskFilterTab = "all" | "remaining" | "done";
+
 export default function TodayDashboardPage() {
   const router = useRouter();
   const { firstName } = useUserProfile();
@@ -52,6 +100,7 @@ export default function TodayDashboardPage() {
   const { logHabit, undoLog, isLogging, isUndoing } = useHabitMutations();
 
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const [taskFilter, setTaskFilter] = useState<TaskFilterTab>("all");
 
   // Single batched Server Action for the entire Today dashboard with Redis SWR version check
   const { data: dashboard, isLoading: dashboardLoading } = useQuery({
@@ -73,26 +122,48 @@ export default function TodayDashboardPage() {
   const summary = dashboard?.taskSummary;
   const todayHabitsData = dashboard?.todayHabits;
   const upcomingInterviews: IInterview[] = dashboard?.upcomingInterviews || [];
-  const interviewSummary: IInterviewSummary | undefined = dashboard?.interviewSummary;
   const events: IEvent[] = dashboard?.events || [];
+  const upcomingSubscriptions: ISubscription[] = dashboard?.upcomingSubscriptions || [];
+  const upcomingRenewalsTotal = dashboard?.upcomingRenewalsTotal ?? 0;
+  const fitnessSummary = dashboard?.fitnessSummary;
+  const cashflowSummary = dashboard?.cashflowSummary;
 
-  const tasksLoading = dashboardLoading;
-  const summaryLoading = dashboardLoading;
-  const interviewsLoading = dashboardLoading;
-  const secondaryLoading = dashboardLoading;
+  const todayTasks = useMemo(() => {
+    const rawTodayTasks = tasksData?.tasks || [];
+    return [...rawTodayTasks].sort((a, b) => {
+      const aDone = a.status === "completed" || a.status === "cancelled" ? 1 : 0;
+      const bDone = b.status === "completed" || b.status === "cancelled" ? 1 : 0;
+      return aDone - bDone;
+    });
+  }, [tasksData]);
 
-  const rawTodayTasks = tasksData?.tasks || [];
-  const todayTasks = [...rawTodayTasks].sort((a, b) => {
-    const aDone = a.status === "completed" || a.status === "cancelled" ? 1 : 0;
-    const bDone = b.status === "completed" || b.status === "cancelled" ? 1 : 0;
-    return aDone - bDone;
-  });
-  const completedToday = summary?.todayCompleted ?? todayTasks.filter((t) => t.status === "completed").length;
+  const filteredTasks = useMemo(() => {
+    if (taskFilter === "remaining") {
+      return todayTasks.filter((t) => t.status !== "completed" && t.status !== "cancelled");
+    }
+    if (taskFilter === "done") {
+      return todayTasks.filter((t) => t.status === "completed");
+    }
+    return todayTasks;
+  }, [todayTasks, taskFilter]);
+
+  const completedToday =
+    summary?.todayCompleted ?? todayTasks.filter((t) => t.status === "completed").length;
   const totalToday = summary?.todayTasks ?? todayTasks.length;
+  const remainingTodayCount = Math.max(0, totalToday - completedToday);
   const pendingActions =
     summary?.totalActive ??
     todayTasks.filter((t) => t.status !== "completed" && t.status !== "cancelled").length;
   const progressPercent = totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 0;
+
+  const habits = todayHabitsData?.habits || [];
+  const habitCompleted = todayHabitsData?.totalCompleted ?? 0;
+  const habitTotal = todayHabitsData?.totalScheduled ?? 0;
+  const habitPercent = todayHabitsData?.progressPercentage ?? 0;
+  const bestStreak = habits.reduce((max, h) => Math.max(max, h.currentStreak || 0), 0);
+
+  const nextInterview = upcomingInterviews[0] || null;
+  const primaryRenewalCurrency = upcomingSubscriptions[0]?.currency || cashflowSummary?.currency || "INR";
 
   const toggleTask = async (taskId: string, isCompleted: boolean) => {
     if (isCompleted) {
@@ -109,26 +180,27 @@ export default function TodayDashboardPage() {
 
   const todayFormatted = new Date().toLocaleDateString("en-US", {
     weekday: "long",
-    month: "long",
+    month: "short",
     day: "numeric",
     year: "numeric",
   });
 
-  const isLoading = (tasksLoading || summaryLoading) && todayTasks.length === 0 && !summary;
+  const isLoading = dashboardLoading && !dashboard;
 
-  if (isLoading && secondaryLoading) {
+  if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Skeleton className="h-24 rounded-xl" />
-          <Skeleton className="h-24 rounded-xl" />
-          <Skeleton className="h-24 rounded-xl" />
-          <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-36 w-full rounded-2xl" />
+        <Skeleton className="h-14 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Skeleton className="h-96 lg:col-span-2 rounded-xl" />
-          <Skeleton className="h-96 rounded-xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Skeleton className="h-96 lg:col-span-8 rounded-2xl" />
+          <Skeleton className="h-96 lg:col-span-4 rounded-2xl" />
         </div>
       </div>
     );
@@ -136,246 +208,307 @@ export default function TodayDashboardPage() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* 1. Header Section */}
-      <div className="rounded-2xl border border-border/80 bg-gradient-to-r from-primary/10 via-background to-secondary/30 p-4 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                {greeting}, {firstName}
-              </span>
-              <span className="inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                <Sparkles className="h-3 w-3 mr-1" /> Daily Flow
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground font-medium line-clamp-2 sm:line-clamp-none">
-              {todayFormatted} • Organize your deliverables, habits, and upcoming interviews.
+      {/* 1. Hero Greeting Banner */}
+      <section
+        aria-label="Daily Overview"
+        className="rounded-2xl border border-border hero-ambient p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-sm"
+      >
+        <div className="space-y-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-foreground leading-tight">
+              {greeting}, {firstName}
+            </h2>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 border border-primary/30 text-blue-600 dark:text-blue-300 px-3 py-1 text-[11px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
+              <span>Daily Flow</span>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+            <span className="font-medium text-sky-600 dark:text-sky-400 tabular-nums">
+              {todayFormatted}
+            </span>
+            <span aria-hidden="true">·</span>
+            <p className="text-muted-foreground">
+              Organize your deliverables, habits, and upcoming interviews
             </p>
           </div>
+        </div>
 
-          {/* Daily Completion Meter & Quick Add */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto shrink-0">
-            <Button
-              onClick={() => setCreateTaskOpen(true)}
-              size="sm"
-              className="gap-1.5 shadow-sm h-9 w-full sm:w-auto justify-center"
+        {/* Quick Task CTA + Circular Progress Ring Widget */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 shrink-0 w-full lg:w-auto">
+          <Button
+            onClick={() => setCreateTaskOpen(true)}
+            className="h-10 rounded-full px-5 gap-2 text-[13px] font-medium shadow-sm w-full sm:w-auto justify-center"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Quick Task</span>
+          </Button>
+
+          <div className="flex items-center justify-between sm:justify-start gap-3.5 rounded-xl bg-card/85 backdrop-blur border border-border px-4 py-2.5 w-full sm:w-auto">
+            <ProgressRing
+              value={progressPercent}
+              size={46}
+              strokeWidth={4}
+              indicatorClassName="text-emerald-500"
+              trackClassName="text-muted"
+              className="shrink-0"
             >
-              <Plus className="h-4 w-4" />
-              <span>Quick Task</span>
-            </Button>
-
-            <div className="flex items-center justify-between sm:justify-start gap-3 bg-card/90 backdrop-blur px-3.5 sm:px-4 py-2 rounded-xl border border-border/80 shadow-sm w-full sm:w-auto">
-              <div className="text-left sm:text-right min-w-0">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
-                  Daily Completion
-                </span>
-                <span className="text-sm font-bold text-foreground truncate block">
-                  {totalToday > 0 ? `${progressPercent}% Completed` : "Ready to plan"}
-                </span>
-              </div>
-              <ProgressRing value={progressPercent} size={42} strokeWidth={4} className="shrink-0">
-                <span className="text-[10px] font-bold text-foreground">
-                  {completedToday}/{totalToday}
-                </span>
-              </ProgressRing>
+              <span className="text-[11px] font-bold font-display text-foreground tabular-nums">
+                {completedToday}/{totalToday}
+              </span>
+            </ProgressRing>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Daily Completion
+              </span>
+              <span className="text-sm sm:text-base font-bold font-display text-emerald-500 tabular-nums">
+                {totalToday > 0 ? `${progressPercent}% Completed` : "Ready to plan"}
+              </span>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Gemini AI Assistant Bar */}
+      {/* 2. Gemini AI Command Bar */}
       <AiAssistantBar />
 
-      {/* 2. Daily Overview Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-        {/* Tasks Completed */}
-        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
-          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
-              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-                Tasks Completed
-              </p>
-              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
-              </div>
+      {/* 3. 4-Column KPI Summary Row */}
+      <section
+        aria-label="Key Performance Indicators"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 items-stretch"
+      >
+        {/* KPI 1: Tasks Completed */}
+        <Link
+          href="/tasks"
+          className="h-full rounded-2xl bg-card border border-border hover:border-primary/40 p-5 flex flex-col justify-between gap-3 transition-colors group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Tasks Completed
+            </span>
+            <CheckCircle2 className="h-[18px] w-[18px] text-emerald-500 shrink-0" />
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-2xl font-bold text-foreground tabular-nums">
+              {completedToday} / {totalToday}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+              {pendingActions} active
+            </span>
+          </div>
+        </Link>
+
+        {/* KPI 2: Habit Consistency */}
+        <Link
+          href="/habits"
+          className="h-full rounded-2xl bg-card border border-border hover:border-primary/40 p-5 flex flex-col justify-between gap-3 transition-colors group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Habit Consistency
+            </span>
+            <Flame className="h-[18px] w-[18px] text-amber-500 shrink-0" />
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-2xl font-bold text-foreground tabular-nums">
+              {habitPercent}%
+            </span>
+            <span className="inline-flex items-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+              {bestStreak > 0 ? `${bestStreak}-day streak` : `${habitCompleted}/${habitTotal} today`}
+            </span>
+          </div>
+        </Link>
+
+        {/* KPI 3: Next Interview */}
+        <Link
+          href="/interviews"
+          className="h-full rounded-2xl bg-card border border-border hover:border-primary/40 p-5 flex flex-col justify-between gap-3 transition-colors group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Next Interview
+            </span>
+            {nextInterview ? (
+              <span className="inline-flex items-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 text-[11px] font-semibold">
+                {formatCountdownLabel(nextInterview.interviewDateKey)}
+              </span>
+            ) : (
+              <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+            )}
+          </div>
+          {nextInterview ? (
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-display text-base font-semibold text-foreground truncate">
+                {nextInterview.companyName} · {nextInterview.currentRound}
+              </span>
+              <span className="text-xs text-muted-foreground truncate tabular-nums">
+                {nextInterview.position}
+                {nextInterview.interviewTime
+                  ? ` · ${formatTime24to12(nextInterview.interviewTime)}`
+                  : ` · ${formatShortDate(nextInterview.interviewDateKey)}`}
+              </span>
             </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                {completedToday}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  / {totalToday}
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              <span className="font-display text-base font-semibold text-foreground">
+                No interviews soon
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Click to schedule a round
+              </span>
+            </div>
+          )}
+        </Link>
+
+        {/* KPI 4: Calories & Cashflow */}
+        <div className="h-full rounded-2xl bg-card border border-border hover:border-primary/40 p-5 flex flex-col justify-between gap-3 transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Calories &amp; Cashflow
+            </span>
+            <TrendingUp className="h-[18px] w-[18px] text-sky-500 dark:text-sky-400 shrink-0" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/fitness"
+              className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors"
+            >
+              {(fitnessSummary?.caloriesBurned ?? 0).toLocaleString()} kcal burned
+            </Link>
+            <Link
+              href="/cashflow"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
+                (cashflowSummary?.freeCashflow ?? 0) >= 0
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25"
+                  : "bg-rose-500/15 text-rose-500 hover:bg-rose-500/25"
+              }`}
+            >
+              {(cashflowSummary?.freeCashflow ?? 0) >= 0 ? "+" : ""}
+              {formatCurrency(
+                cashflowSummary?.freeCashflow ?? 0,
+                cashflowSummary?.currency || "INR"
+              )}{" "}
+              net
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Asymmetric 2-Column Bento Grid (Left ~66% / Right ~34%) */}
+      <section
+        aria-label="Today Execution Grid"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        {/* Left Column (8 of 12 cols) */}
+        <div className="lg:col-span-8 flex flex-col gap-6 min-w-0">
+          {/* a) Today's Priority Tasks Card */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <h2 className="font-display text-base font-semibold text-foreground">
+                  Today&apos;s Priority Tasks
+                </h2>
+                <span className="rounded-full bg-secondary border border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
+                  {remainingTodayCount} remaining
                 </span>
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
-                {pendingActions} active remaining
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Pending Actions */}
-        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
-          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
-              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-                Pending Tasks
-              </p>
-              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <Clock className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
               </div>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                {pendingActions}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
-                Tasks in queue
-              </p>
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Habit Streaks */}
-        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
-          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
-              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-                Daily Habits
-              </p>
-              <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
-                <Flame className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
-              </div>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                {todayHabitsData?.totalCompleted ?? 0}/{todayHabitsData?.totalScheduled ?? 0}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
-                {todayHabitsData?.progressPercentage ?? 0}% completed
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Overdue Alert or Upcoming Interviews */}
-        <Card className="hover:border-primary/40 transition-colors overflow-hidden">
-          <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1 sm:mb-2">
-              <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-                {summary && summary.overdueTasks > 0 ? "Overdue Tasks" : "Interviews"}
-              </p>
-              <div
-                className={`h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
-                  summary && summary.overdueTasks > 0
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-primary/10 text-primary"
-                }`}
-              >
-                {summary && summary.overdueTasks > 0 ? (
-                  <AlertCircle className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
-                ) : (
-                  <Briefcase className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
-                )}
-              </div>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                {summary && summary.overdueTasks > 0 ? (
-                  <span className="text-destructive">{summary.overdueTasks}</span>
-                ) : (
-                  <>
-                    {interviewSummary?.upcomingThisWeek ?? 0}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      this week
-                    </span>
-                  </>
-                )}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">
-                {summary && summary.overdueTasks > 0
-                  ? `${interviewSummary?.upcomingThisWeek ?? 0} interviews this week`
-                  : `${interviewSummary?.upcomingToday ?? 0} scheduled today`}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 3. Primary Dashboard Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Column (2 / 3) */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Today's Priorities */}
-          <Card>
-            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Target className="h-4 w-4 text-primary shrink-0" />
-                  <span className="truncate">Today&apos;s Priority Deliverables</span>
-                </CardTitle>
-                <CardDescription className="text-xs truncate">
-                  High-leverage tasks requiring focus today
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-2.5 sm:gap-3 self-end sm:self-auto shrink-0">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCreateTaskOpen(true)}
-                  className="h-8 text-xs text-primary gap-1"
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                {/* Filter Tabs: All / Remaining / Done */}
+                <div
+                  role="tablist"
+                  aria-label="Filter priority tasks"
+                  className="inline-flex items-center gap-1 p-1 rounded-full bg-background border border-border"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add
-                </Button>
+                  {(
+                    [
+                      { key: "all", label: "All" },
+                      { key: "remaining", label: "Remaining" },
+                      { key: "done", label: "Done" },
+                    ] as const
+                  ).map((tab) => {
+                    const active = taskFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setTaskFilter(tab.key)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                          active
+                            ? "bg-secondary text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <Link
                   href="/tasks"
-                  className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                  className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
                 >
-                  View all tasks
+                  View all
                   <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
-            </CardHeader>
-            <CardContent>
-              {todayTasks.length === 0 ? (
-                <EmptyState
-                  icon={ListTodo}
-                  title="No deliverables due today"
-                  description="You are caught up on all scheduled tasks. Add a deliverable or organize upcoming milestones."
-                  actionLabel="Add Task for Today"
-                  onAction={() => setCreateTaskOpen(true)}
-                />
-              ) : (
-                <div className="space-y-2">
-                  {todayTasks.slice(0, 8).map((task) => {
-                    const isCompleted = task.status === "completed";
-                    return (
-                      <div
-                        key={task._id}
-                        className={`flex items-start gap-3 p-3 rounded-xl border transition-all ${
-                          isCompleted
-                            ? "bg-muted/30 border-transparent opacity-60"
-                            : "bg-card border-border hover:border-primary/40 hover:shadow-sm"
-                        }`}
-                      >
+            </header>
+
+            {todayTasks.length === 0 ? (
+              <EmptyState
+                icon={ListTodo}
+                title="No deliverables due today"
+                description="You are caught up on all scheduled tasks. Add a deliverable or organize upcoming milestones."
+                actionLabel="Add Task for Today"
+                onAction={() => setCreateTaskOpen(true)}
+              />
+            ) : filteredTasks.length === 0 ? (
+              <div className="py-8 text-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+                No tasks match the &ldquo;{taskFilter}&rdquo; filter.
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {filteredTasks.slice(0, 8).map((task) => {
+                  const isCompleted = task.status === "completed";
+                  const priorityBadgeClass =
+                    task.priority === "urgent" || task.priority === "high"
+                      ? "bg-rose-500/15 text-rose-500 dark:text-rose-300"
+                      : task.priority === "medium"
+                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                      : "bg-primary/15 text-blue-600 dark:text-blue-300";
+
+                  return (
+                    <li
+                      key={task._id}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3 rounded-xl border transition-colors ${
+                        isCompleted
+                          ? "bg-background/60 border-border/50"
+                          : "bg-secondary/55 border-border hover:border-border/90"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
                         <button
                           type="button"
                           onClick={() => toggleTask(task._id, isCompleted)}
-                          className="mt-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0"
-                          aria-label={isCompleted ? "Reopen task" : "Complete task"}
+                          aria-label={isCompleted ? "Mark task incomplete" : "Mark task complete"}
+                          aria-pressed={isCompleted}
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                            isCompleted
+                              ? "bg-emerald-500 border-emerald-500 text-slate-950"
+                              : "border-slate-500/60 hover:border-sky-400"
+                          }`}
                         >
-                          {isCompleted ? (
-                            <CheckCircle2 className="h-5 w-5 text-emerald-500 fill-emerald-500/15" />
-                          ) : (
-                            <Circle className="h-5 w-5" />
-                          )}
+                          {isCompleted && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                         </button>
-                        <div className="flex-1 min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p
-                            className={`text-xs font-semibold leading-snug truncate ${
+                            className={`text-[13px] sm:text-sm truncate ${
                               isCompleted
                                 ? "line-through text-muted-foreground"
-                                : "text-foreground"
+                                : "text-foreground font-medium"
                             }`}
                           >
                             {task.title}
@@ -385,276 +518,328 @@ export default function TodayDashboardPage() {
                               {task.description}
                             </p>
                           )}
-                          <div className="flex items-center gap-2 mt-2">
-                            <Badge
-                              variant={
-                                task.priority === "urgent"
-                                  ? "urgent"
-                                  : task.priority === "high"
-                                  ? "warning"
-                                  : "secondary"
-                              }
-                              className="text-[9px] py-0 uppercase"
-                            >
-                              {task.priority}
-                            </Badge>
-                            <span className="text-[10px] text-muted-foreground capitalize font-medium">
-                              {task.category}
-                            </span>
-                            {task.dueAt && (
-                              <span className="text-[10px] text-muted-foreground flex items-center gap-1 ml-auto font-mono">
-                                <Clock className="h-3 w-3" />
-                                {formatTime(task.dueAt)}
-                              </span>
-                            )}
-                          </div>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
-          {/* Habit Overview */}
-          <Card>
-            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-orange-500 shrink-0" />
-                  <span className="truncate">Today&apos;s Habit Disciplines</span>
-                </CardTitle>
-                <CardDescription className="text-xs truncate">
-                  Daily habits: {todayHabitsData?.totalScheduled ?? 0} • Completed: {todayHabitsData?.totalCompleted ?? 0} • Pending: {todayHabitsData?.totalPending ?? 0} • Progress: {todayHabitsData?.progressPercentage ?? 0}%
-                </CardDescription>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 pl-8 sm:pl-0">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${priorityBadgeClass}`}
+                        >
+                          {task.priority}
+                        </span>
+                        <span className="rounded-full bg-background border border-border text-muted-foreground px-2.5 py-0.5 text-[11px] font-medium capitalize">
+                          {task.category}
+                        </span>
+                        {task.dueAt && (
+                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                            {formatTime(task.dueAt)}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
+
+          {/* b) Daily Habits Checklist Card */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-display text-base font-semibold text-foreground">
+                  Daily Habits Checklist
+                </h2>
+                <span className="text-xs font-medium text-emerald-500 tabular-nums">
+                  {habitCompleted} of {habitTotal} completed
+                </span>
               </div>
-              <Link
-                href="/habits"
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 self-end sm:self-auto shrink-0"
-              >
-                Manage habits
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            </CardHeader>
-            <CardContent>
-              {(todayHabitsData?.habits || []).length === 0 ? (
-                <EmptyState
-                  icon={Flame}
-                  title="No active habits scheduled for today"
-                  description="Build daily discipline by tracking coding practice, system design reading, or fitness."
-                  actionLabel="Establish Habit"
-                  onAction={() => router.push("/habits")}
-                />
-              ) : (
-                <div className="space-y-2.5">
-                  {(todayHabitsData?.habits || []).map((h) => {
-                    const isCompleted = h.todayStatus === "completed";
-                    const isSkipped = h.todayStatus === "skipped";
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  {habitPercent}% daily target
+                </span>
+                <Link
+                  href="/habits"
+                  className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+                >
+                  Manage
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </header>
 
-                    return (
-                      <div
-                        key={h._id}
-                        className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+            {/* Daily Completion Bar */}
+            <div
+              className="w-full h-2 rounded-full bg-muted overflow-hidden"
+              role="progressbar"
+              aria-valuenow={habitPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Daily habits completion"
+            >
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.max(0, habitPercent))}%` }}
+              />
+            </div>
+
+            {habits.length === 0 ? (
+              <EmptyState
+                icon={Flame}
+                title="No active habits scheduled for today"
+                description="Build daily discipline by tracking coding practice, system design reading, or fitness."
+                actionLabel="Establish Habit"
+                onAction={() => router.push("/habits")}
+              />
+            ) : (
+              <div className="flex flex-wrap gap-2.5">
+                {habits.map((h) => {
+                  const isCompleted = h.todayStatus === "completed";
+                  return (
+                    <button
+                      key={h._id}
+                      type="button"
+                      disabled={isLogging || isUndoing}
+                      aria-pressed={isCompleted}
+                      onClick={() => {
+                        if (isCompleted) {
+                          undoLog({ id: h._id, dateKey: todayHabitsData?.dateKey || "" });
+                        } else {
+                          logHabit({
+                            id: h._id,
+                            input: {
+                              dateKey: todayHabitsData?.dateKey || "",
+                              status: "completed",
+                            },
+                          });
+                        }
+                      }}
+                      className={`inline-flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors border max-w-full ${
+                        isCompleted
+                          ? "bg-emerald-500/15 border-emerald-500/40 text-foreground"
+                          : "bg-secondary/75 border-border hover:border-border/90 text-foreground"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
                           isCompleted
-                            ? "bg-emerald-500/5 border-emerald-500/30"
-                            : isSkipped
-                            ? "bg-amber-500/5 border-amber-500/30"
-                            : "border-border/80 bg-card hover:border-primary/40"
+                            ? "bg-emerald-500 text-slate-950"
+                            : "border border-slate-500/60"
                         }`}
-                        style={{ borderLeft: `3.5px solid ${h.color || "#3b82f6"}` }}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (isCompleted) {
-                                undoLog({ id: h._id, dateKey: todayHabitsData?.dateKey || "" });
-                              } else {
-                                logHabit({ id: h._id, input: { dateKey: todayHabitsData?.dateKey || "", status: "completed" } });
-                              }
-                            }}
-                            disabled={isLogging || isUndoing}
-                            className="text-muted-foreground hover:text-emerald-500 transition-colors shrink-0"
-                            title={isCompleted ? "Click to undo" : "Click to complete"}
-                          >
-                            {isCompleted ? (
-                              <CheckCircle2 className="h-5 w-5 text-emerald-500 fill-emerald-500/15" />
-                            ) : (
-                              <Circle className="h-5 w-5" />
-                            )}
-                          </button>
-
-                          <div className="min-w-0">
-                            <p
-                              className={`text-xs font-bold leading-snug truncate ${
-                                isCompleted ? "line-through text-muted-foreground" : "text-foreground"
-                              }`}
-                            >
-                              {h.name}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                              {h.description || h.category}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="flex items-center gap-1 text-xs font-bold text-orange-500 bg-orange-500/10 px-2 py-0.5 rounded-full">
-                            <Flame className="h-3.5 w-3.5 fill-current" />
-                            <span>{h.currentStreak || 0}d</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                        {isCompleted && <Check className="h-3 w-3 stroke-[3]" />}
+                      </span>
+                      <span className="truncate">{h.name}</span>
+                      <span
+                        className={`rounded-full bg-background/70 px-2 py-0.5 font-mono text-[11px] tabular-nums shrink-0 ${
+                          isCompleted ? "text-amber-500" : "text-muted-foreground"
+                        }`}
+                      >
+                        {h.currentStreak || 0}d
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </article>
         </div>
 
-        {/* Sidebar Column (1 / 3) */}
-        <div className="space-y-6">
-          {/* Upcoming Interviews Widget */}
-          <Card className="border-primary/30 bg-gradient-to-b from-primary/[0.04] to-card shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
-              <div className="min-w-0">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Briefcase className="h-4 w-4 text-primary shrink-0" />
-                  <span className="truncate">Upcoming Interviews</span>
-                </CardTitle>
-                <CardDescription className="text-xs truncate">
-                  Company rounds, dates &amp; portals
-                </CardDescription>
+        {/* Right Column (4 of 12 cols) */}
+        <div className="lg:col-span-4 flex flex-col gap-6 min-w-0">
+          {/* a) Today's Timeline & Events Card */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Today&apos;s Timeline &amp; Events
+              </h2>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {events.length} {events.length === 1 ? "block" : "blocks"}
+                </span>
+                <Link
+                  href="/calendar"
+                  className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                >
+                  Calendar
+                </Link>
               </div>
-              <Link href="/interviews" className="text-xs font-semibold text-primary hover:underline shrink-0">
-                Manage
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-1">
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-lg font-bold font-mono text-foreground block">
-                    {interviewsLoading ? "..." : interviewSummary?.upcomingToday || 0}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground uppercase">Today</span>
-                </div>
-                <div className="p-2 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-lg font-bold font-mono text-primary block">
-                    {interviewsLoading ? "..." : interviewSummary?.upcomingThisWeek || 0}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground uppercase">7 Days</span>
-                </div>
-                <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <span className="text-lg font-bold font-mono text-emerald-500 block">
-                    {interviewsLoading ? "..." : interviewSummary?.offers || 0}
-                  </span>
-                  <span className="text-[10px] text-emerald-500 uppercase font-semibold">Offers</span>
-                </div>
-              </div>
+            </header>
 
-              {upcomingInterviews.length === 0 ? (
-                <p className="text-xs text-center text-muted-foreground py-2">
-                  No upcoming interviews scheduled yet.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {upcomingInterviews.slice(0, 3).map((item) => (
-                    <div
-                      key={item._id}
-                      className="p-2.5 rounded-lg border border-border/70 bg-card/80 space-y-0.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-foreground truncate">
-                          {item.companyName}
-                        </span>
-                        <span className="text-[10px] font-mono text-primary shrink-0">
-                          {item.interviewDateKey}
-                          {item.interviewTime ? ` ${item.interviewTime}` : ""}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {item.position} • {item.currentRound}
-                      </p>
-                      {item.referenceOrPortal && (
-                        <p className="text-[10px] text-muted-foreground/80 truncate">
-                          Source: {item.referenceOrPortal}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Link href="/interviews" className="w-full block">
-                <Button variant="outline" className="w-full gap-2 text-xs h-8">
-                  <Briefcase className="h-3.5 w-3.5" />
-                  Open Interview Tracker
-                  <ArrowRight className="h-3.5 w-3.5 ml-auto" />
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          {/* Upcoming Schedule */}
-          <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-primary" />
-                  Today&apos;s Schedule
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Reviews &amp; syncs
-                </CardDescription>
-              </div>
-              <Link href="/calendar" className="text-xs text-primary hover:underline">
-                Calendar
-              </Link>
-            </CardHeader>
-            <CardContent>
-              {events.length === 0 ? (
-                <EmptyState
-                  icon={CalendarDays}
-                  title="No scheduled events"
-                  description="Your calendar is open for today."
-                  className="min-h-[160px] p-4"
-                />
-              ) : (
-                <div className="space-y-2.5">
-                  {events.map((event) => (
-                    <div
+            {events.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="No scheduled events"
+                description="Your calendar is open for today."
+                className="min-h-[140px] p-4"
+              />
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {events.slice(0, 5).map((event, idx) => {
+                  const accentClass = TIMELINE_ACCENT_BARS[idx % TIMELINE_ACCENT_BARS.length];
+                  return (
+                    <li
                       key={event._id}
-                      className="p-3 rounded-lg border border-border/80 bg-muted/30 space-y-1"
+                      className="flex items-stretch gap-3 p-3 rounded-xl bg-secondary/55 border border-border"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground truncate">
+                      <span
+                        className={`w-1 rounded-full shrink-0 ${accentClass}`}
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                          {formatTime(event.startAt)}
+                          {event.endAt ? ` – ${formatTime(event.endAt)}` : ""}
+                        </span>
+                        <span className="text-[13px] font-semibold text-foreground truncate">
                           {event.title}
                         </span>
-                        <span className="text-[10px] text-primary font-mono font-medium">
-                          {formatTime(event.startAt)}
+                        {event.description && (
+                          <span className="text-[11px] text-muted-foreground line-clamp-1">
+                            {event.description}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
+
+          {/* b) Upcoming Interviews Card */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Upcoming Interviews
+              </h2>
+              <Link
+                href="/interviews"
+                className="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline tabular-nums shrink-0"
+              >
+                {upcomingInterviews.length} scheduled
+              </Link>
+            </header>
+
+            {upcomingInterviews.length === 0 ? (
+              <div className="py-5 text-center rounded-xl border border-dashed border-border space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  No upcoming interviews scheduled yet.
+                </p>
+                <Link
+                  href="/interviews"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                >
+                  Open Interview Tracker <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {upcomingInterviews.slice(0, 3).map((item) => {
+                  const daysUntil = getDaysUntil(item.interviewDateKey);
+                  const isUrgentCountdown = daysUntil >= 0 && daysUntil <= 1;
+                  return (
+                    <li
+                      key={item._id}
+                      className="p-3.5 rounded-xl bg-secondary/55 border border-border flex flex-col gap-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[13px] font-semibold text-foreground truncate">
+                            {item.companyName}
+                          </span>
+                          <span className="rounded-full bg-primary/15 text-blue-600 dark:text-blue-300 px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                            {item.currentRound}
+                          </span>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold shrink-0 ${
+                            isUrgentCountdown
+                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                              : "bg-background border border-border text-muted-foreground"
+                          }`}
+                        >
+                          {formatCountdownLabel(item.interviewDateKey)}
                         </span>
                       </div>
-                      {event.description && (
-                        <p className="text-[11px] text-muted-foreground line-clamp-1">
-                          {event.description}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span className="truncate">{item.position}</span>
+                        <span className="font-mono text-[11px] tabular-nums shrink-0">
+                          {formatShortDate(item.interviewDateKey)}
+                          {item.interviewTime ? ` · ${formatTime24to12(item.interviewTime)}` : ""}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
+
+          {/* c) Upcoming Renewals & EMIs Card */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Upcoming Renewals &amp; EMIs
+              </h2>
+              <Link
+                href="/subscriptions"
+                className="font-mono text-xs font-medium text-muted-foreground hover:text-foreground tabular-nums shrink-0"
+              >
+                {formatCurrency(upcomingRenewalsTotal, primaryRenewalCurrency)}
+              </Link>
+            </header>
+
+            {upcomingSubscriptions.length === 0 ? (
+              <div className="py-5 text-center rounded-xl border border-dashed border-border space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  No active subscriptions or EMIs tracked yet.
+                </p>
+                <Link
+                  href="/subscriptions"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                >
+                  Manage Subscriptions &amp; EMIs <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {upcomingSubscriptions.slice(0, 3).map((sub) => {
+                  const daysUntil = getDaysUntil(sub.nextBillingDateKey);
+                  const isDueSoon = daysUntil <= 2;
+                  return (
+                    <li
+                      key={sub._id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-secondary/55 border border-border"
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[13px] font-semibold text-foreground truncate">
+                          {sub.name}
+                        </span>
+                        {isDueSoon ? (
+                          <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 px-2 py-0.5 text-[10px] font-semibold w-fit mt-1">
+                            {formatCountdownLabel(sub.nextBillingDateKey, true)}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatShortDate(sub.nextBillingDateKey)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-display text-sm font-semibold text-foreground tabular-nums shrink-0">
+                        {formatCurrency(sub.amount, sub.currency)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
         </div>
-      </div>
+      </section>
 
       {/* Quick Add Task Dialog */}
-      <TaskDialog
-        open={createTaskOpen}
-        onOpenChange={setCreateTaskOpen}
-      />
+      <TaskDialog open={createTaskOpen} onOpenChange={setCreateTaskOpen} />
     </div>
   );
 }

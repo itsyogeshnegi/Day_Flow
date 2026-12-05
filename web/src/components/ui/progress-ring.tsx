@@ -6,6 +6,8 @@ interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   className?: string;
+  indicatorClassName?: string;
+  trackClassName?: string;
   children?: React.ReactNode;
 }
 
@@ -14,6 +16,8 @@ export function ProgressRing({
   size = 48,
   strokeWidth = 4,
   className,
+  indicatorClassName = "text-primary",
+  trackClassName = "text-muted",
   children,
 }: ProgressRingProps) {
   const percentage = Math.min(Math.max(value, 0), 100);
@@ -34,7 +38,7 @@ export function ProgressRing({
           stroke="currentColor"
           strokeWidth={strokeWidth}
           fill="none"
-          className="text-muted/60"
+          className={trackClassName}
         />
         <circle
           cx={size / 2}
@@ -46,7 +50,7 @@ export function ProgressRing({
           strokeDashoffset={offset}
           strokeLinecap="round"
           fill="none"
-          className="text-primary transition-all duration-500 ease-in-out"
+          className={cn("transition-all duration-500 ease-in-out", indicatorClassName)}
         />
       </svg>
       {children && (

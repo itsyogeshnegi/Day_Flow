@@ -35,44 +35,54 @@ export function MobileNav({
       />
 
       {/* Slide-over Drawer */}
-      <div className="fixed inset-y-0 left-0 w-3/4 max-w-xs bg-card border-r border-border p-4 shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
+      <div className="fixed inset-y-0 left-0 w-[82vw] max-w-[300px] bg-card border-r border-border p-4 shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-border/60">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md shadow-blue-500/25 border border-blue-500/30 bg-[#0055cc]">
+        <div className="flex items-center justify-between pb-4 border-b border-border/70">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg overflow-hidden shadow-md shadow-primary/25 border border-primary/40 bg-primary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="DayFlow" className="h-full w-full object-cover" />
             </div>
-            <span className="font-bold text-sm tracking-tight text-foreground">
-              DayFlow
-            </span>
+            <div className="flex flex-col">
+              <span className="font-display font-semibold text-sm tracking-tight text-foreground flex items-center gap-1.5">
+                DayFlow
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/15 text-blue-600 dark:text-blue-300">
+                  v1.0
+                </span>
+              </span>
+              <span className="text-[11px] text-muted-foreground">Productivity Suite</span>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
+            aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Quick Action */}
-        <div className="py-3">
+        <div className="py-3.5">
           <Button
             size="sm"
             onClick={() => {
               onOpenChange(false);
               onOpenQuickAdd?.();
             }}
-            className="w-full gap-2 text-xs"
+            className="w-full h-9 rounded-full justify-between px-4 text-xs"
           >
-            <Plus className="h-4 w-4" />
-            <span>New Task</span>
+            <span className="inline-flex items-center gap-2 font-medium">
+              <Plus className="h-4 w-4" />
+              <span>New Task</span>
+            </span>
+            <kbd className="rounded-full bg-background/25 px-2 py-0.5 font-mono text-[10px]">⌘K</kbd>
           </Button>
         </div>
 
         {/* Navigation Links */}
-        <div className="flex-1 overflow-y-auto space-y-1 py-2">
+        <div className="flex-1 overflow-y-auto space-y-1 py-1">
           {NAV_ITEMS.map((item) => {
             const isActive =
               pathname === item.href ||
@@ -86,36 +96,46 @@ export function MobileNav({
                 prefetch={false}
                 onClick={() => onOpenChange(false)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors",
+                  "flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors min-h-[42px]",
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    ? "bg-primary/15 text-blue-700 dark:text-blue-300 border border-primary/30 nav-active-glow"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/80 border border-transparent"
                 )}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.title}</span>
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-blue-600 dark:text-sky-400" : "text-muted-foreground"
+                    )}
+                  />
+                  <span className="truncate">{item.title}</span>
+                </span>
+                {isActive && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" aria-hidden="true" />
+                )}
               </Link>
             );
           })}
         </div>
 
         {/* Footer Profile */}
-        <div className="pt-3 border-t border-border/60">
+        <div className="pt-3 border-t border-border">
           <Link
             href="/settings"
             onClick={() => onOpenChange(false)}
-            className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-muted"
+            className="flex items-center gap-3 p-2.5 rounded-xl bg-secondary/75 border border-border hover:bg-secondary"
           >
             <Avatar
               fallback={initials}
               size="sm"
               src={user?.avatarUrl || undefined}
             />
-            <div className="flex flex-col truncate">
-              <span className="text-xs font-semibold text-foreground truncate">
+            <div className="flex flex-col min-w-0">
+              <span className="text-[13px] font-semibold text-foreground truncate">
                 {user?.name || "DayFlow User"}
               </span>
-              <span className="text-[10px] text-muted-foreground truncate">
+              <span className="text-[11px] text-muted-foreground truncate">
                 {user?.email || "user@dayflow.dev"}
               </span>
             </div>

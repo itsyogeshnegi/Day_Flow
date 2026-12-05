@@ -12,9 +12,7 @@ import {
   BrainCircuit,
   Bell,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -152,64 +150,62 @@ export function AiAssistantBar() {
   };
 
   return (
-    <Card className="p-3.5 sm:p-4 border-primary/25 bg-gradient-to-r from-primary/5 via-background to-indigo-500/5 space-y-3">
+    <section
+      aria-label="DayFlow AI Command Bar"
+      className="rounded-2xl bg-card border border-border ai-strip-glow p-2.5 sm:p-3 space-y-2.5 transition-all"
+    >
       <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="h-8 w-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
-            <Sparkles className="h-4 w-4" />
+        <form
+          onSubmit={handleParse}
+          className="flex-1 flex flex-col lg:flex-row lg:items-center gap-2.5 min-w-0"
+        >
+          <div className="flex-1 flex items-center gap-2.5 px-2 min-w-0">
+            <Sparkles className="h-[18px] w-[18px] text-sky-500 dark:text-sky-400 shrink-0" />
+            <input
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Ask DayFlow AI to schedule a task, interview, or EMI (e.g. 'Submit AWS bill 1800 tomorrow' or 'Google round 2 Friday 4pm')..."
+              className="w-full bg-transparent border-0 py-1.5 text-[13px] sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none min-w-0"
+              disabled={parsing || configured === false}
+            />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-foreground">Gemini AI Assistant</span>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-primary/30 text-primary">
-                Local
-              </Badge>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              Add tasks, interviews, subscriptions, or EMIs in plain English
-            </p>
-          </div>
-        </div>
 
-        <form onSubmit={handleParse} className="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
-          <Input
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder='e.g. "Google Round 2 System Design tomorrow 4 PM" or "Pay iPhone EMI 5500 monthly 12 months"'
-            className="text-xs flex-1 min-w-0"
-            disabled={parsing || configured === false}
-          />
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
             <Button
               type="submit"
               size="sm"
-              className="gap-1.5 flex-1 sm:flex-initial"
+              className="h-9 rounded-full px-4 gap-1.5 text-xs font-medium shadow-sm"
               disabled={parsing || !prompt.trim() || configured === false}
             >
-              {parsing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-              <span>{parsing ? "Parsing..." : "AI Add"}</span>
+              {parsing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Wand2 className="h-3.5 w-3.5" />
+              )}
+              <span>{parsing ? "Parsing..." : "Parse with AI"}</span>
             </Button>
+
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="gap-1.5 flex-1 sm:flex-initial"
+              className="h-9 rounded-full px-4 gap-1.5 text-xs font-medium bg-secondary/70 border-border hover:bg-secondary"
               onClick={handleGenerateBriefing}
               disabled={briefingLoading || configured === false}
             >
               {briefingLoading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <BrainCircuit className="h-3.5 w-3.5 text-primary" />
+                <BrainCircuit className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
               )}
-              <span>{briefingLoading ? "Thinking..." : "Daily Briefing"}</span>
+              <span>{briefingLoading ? "Thinking..." : "Generate Today Briefing"}</span>
             </Button>
           </div>
         </form>
       </div>
 
       {configured === false && (
-        <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-500">
+        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-600 dark:text-amber-400">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             Gemini AI is installed and ready — add{" "}
@@ -222,11 +218,11 @@ export function AiAssistantBar() {
 
       {/* Parsed Preview Card */}
       {parsedPreview && (
-        <div className="p-3 rounded-xl border border-primary/30 bg-background/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3 rounded-xl border border-primary/35 bg-primary/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge className="text-[10px] uppercase">{parsedPreview.entityType}</Badge>
-              <span className="text-xs font-bold text-foreground truncate">
+              <Badge className="text-[10px] uppercase rounded-full">{parsedPreview.entityType}</Badge>
+              <span className="text-xs font-semibold text-foreground truncate">
                 {parsedPreview.entityType === "task"
                   ? parsedPreview.title
                   : parsedPreview.entityType === "interview"
@@ -253,7 +249,7 @@ export function AiAssistantBar() {
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 px-2.5 text-xs gap-1"
+              className="h-7 px-2.5 rounded-full text-xs gap-1"
               onClick={() => setParsedPreview(null)}
               disabled={saving}
             >
@@ -263,7 +259,7 @@ export function AiAssistantBar() {
             <Button
               type="button"
               size="sm"
-              className="h-7 px-3 text-xs gap-1"
+              className="h-7 px-3 rounded-full text-xs gap-1"
               onClick={handleConfirmSave}
               disabled={saving}
             >
@@ -276,7 +272,7 @@ export function AiAssistantBar() {
 
       {/* AI Daily Briefing Output */}
       {briefing && (
-        <div className="p-3.5 rounded-xl border border-border bg-background/90 space-y-2.5">
+        <div className="p-3.5 rounded-xl border border-primary/35 bg-primary/10 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-foreground">{briefing.headline}</p>
@@ -293,7 +289,7 @@ export function AiAssistantBar() {
           </div>
 
           <div className="space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
               Top Priorities Today
             </p>
             <ul className="space-y-1">
@@ -314,6 +310,6 @@ export function AiAssistantBar() {
           )}
         </div>
       )}
-    </Card>
+    </section>
   );
 }

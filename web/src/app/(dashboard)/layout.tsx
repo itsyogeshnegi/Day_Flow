@@ -53,7 +53,7 @@ export default function DashboardLayout({
             onToggleMobileNav={() => setMobileNavOpen(true)}
           />
 
-          <main className="flex-1 px-3.5 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 animate-in fade-in duration-150">
+          <main className="flex-1 px-4 sm:px-7 py-5 sm:py-6 max-w-[1440px] w-full mx-auto min-w-0 animate-in fade-in duration-150">
             {children}
           </main>
         </div>
