@@ -9,6 +9,8 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/api/auth(.*)",
   "/api/health",
+  "/api/v1/push/dispatch",
+  "/149e9513-01fa-4fb0-aad4-566afd725d1b(.*)",
   "/robots.txt",
 ]);
 
@@ -86,8 +88,13 @@ const clerkProtectedMiddleware = clerkMiddleware(async (auth, req) => {
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
   const { pathname } = req.nextUrl;
 
-  // Hide /api/v1/* endpoints from external/browser access (app uses Next.js Server Actions)
-  if (pathname.startsWith("/api/v1")) {
+  // Hide internal /api/v1/* endpoints from external/browser access,
+  // except dedicated browser/device endpoints (Web Push & Food Photo AI Scan) which enforce own auth.
+  const isAllowedV1Endpoint =
+    pathname.startsWith("/api/v1/push/") ||
+    pathname === "/api/v1/fitness/analyze-food";
+
+  if (pathname.startsWith("/api/v1") && !isAllowedV1Endpoint) {
     return NextResponse.json(
       { success: false, error: "Not Found" },
       { status: 404 }
