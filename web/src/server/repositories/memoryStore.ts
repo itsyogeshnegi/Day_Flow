@@ -1,4 +1,4 @@
-import { ITask, IHabit, IHabitLog, IFocusSession, IInterviewNote, IInterviewQuestion, IEvent, IUser, IReminder, ISubscription, ISavedCard, IInterview } from "@/types";
+import { ITask, IHabit, IHabitLog, IFocusSession, IInterviewNote, IInterviewQuestion, IEvent, IUser, IReminder, ISubscription, ISavedCard, IInterview, IShoppingList } from "@/types";
 
 export interface InMemoryDb {
   users: IUser[];
@@ -21,6 +21,7 @@ export interface InMemoryDb {
   exerciseEntries: any[];
   fitnessGoals: Record<string, { dailyCalorieGoal: number; dailyBurnGoal: number }>;
   interviews: IInterview[];
+  shoppingLists: IShoppingList[];
 }
 
 const defaultUserId = "user_dayflow_demo_default";
@@ -606,6 +607,7 @@ if (!global.__dayflow_memory_db__) {
     exerciseEntries: [],
     fitnessGoals: {},
     interviews: [],
+    shoppingLists: [],
   };
 }
 

@@ -171,6 +171,7 @@ const CLIENT_DOMAIN_CASCADE: Partial<Record<CacheDomain, CacheDomain[]>> = {
   cards: ["cards"],
   credentials: ["credentials"],
   reminders: ["reminders", "today"],
+  shopping: ["shopping"],
 };
 
 /**

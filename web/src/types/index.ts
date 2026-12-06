@@ -674,6 +674,42 @@ export interface IFitnessDashboard {
   };
 }
 
+export type ShoppingCategory =
+  | "groceries"
+  | "household"
+  | "electronics"
+  | "personal"
+  | "other";
+
+export interface IShoppingItem {
+  _id: string;
+  name: string;
+  quantity?: string;
+  estimatedPrice?: number | null;
+  checked: boolean;
+}
+
+export interface IShoppingList {
+  _id: string;
+  userId: string;
+  title: string;
+  dateKey: string; // YYYY-MM-DD
+  category: ShoppingCategory;
+  items: IShoppingItem[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IShoppingSummary {
+  totalLists: number;
+  activeLists: number;
+  completedLists: number;
+  totalItems: number;
+  checkedItems: number;
+  estimatedTotal: number;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;

@@ -12,7 +12,8 @@ export type CacheDomain =
   | "credentials"
   | "analytics"
   | "today"
-  | "reminders";
+  | "reminders"
+  | "shopping";
 
 const ALL_CACHE_DOMAINS: CacheDomain[] = [
   "tasks",
@@ -27,6 +28,7 @@ const ALL_CACHE_DOMAINS: CacheDomain[] = [
   "analytics",
   "today",
   "reminders",
+  "shopping",
 ];
 
 interface MemoryCacheEntry {
@@ -274,6 +276,7 @@ const DOMAIN_CASCADE: Partial<Record<CacheDomain, CacheDomain[]>> = {
   cards: ["cards"],
   credentials: ["credentials"],
   reminders: ["reminders", "today"],
+  shopping: ["shopping"],
 };
 
 /**

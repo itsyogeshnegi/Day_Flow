@@ -54,6 +54,7 @@ export function Header({
     today: "Today Command Center",
     cashflow: "Money Plan",
     fitness: "Food & Fitness",
+    shopping: "Shopping & Groceries",
     subscriptions: "Subscriptions & EMIs",
   };
   const displayTitle =
