@@ -161,7 +161,7 @@ export function PwaInstallPrompt() {
         </button>
 
         <div className="flex items-start gap-3.5 pr-6">
-          <div className="h-12 w-12 rounded-xl overflow-hidden border border-blue-500/30 shadow-md shadow-blue-500/20 shrink-0 bg-[#0055cc]">
+          <div className="h-12 w-12 rounded-xl overflow-hidden border border-blue-500/30 shadow-md shadow-blue-900/30 shrink-0 bg-[#050B1E]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-192.png"
