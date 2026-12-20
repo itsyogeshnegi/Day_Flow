@@ -4,6 +4,7 @@ export const dateKeyRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 export const shoppingCategorySchema = z.enum([
   "groceries",
+  "medicines",
   "household",
   "electronics",
   "personal",
@@ -29,7 +30,7 @@ export const createShoppingListSchema = z.object({
 export const updateShoppingListSchema = createShoppingListSchema.partial();
 
 export const shoppingQuerySchema = z.object({
-  category: z.enum(["all", "groceries", "household", "electronics", "personal", "other"]).optional().default("all"),
+  category: z.enum(["all", "groceries", "medicines", "household", "electronics", "personal", "other"]).optional().default("all"),
   status: z.enum(["all", "active", "completed"]).optional().default("all"),
   search: z.string().trim().max(100).optional(),
 });

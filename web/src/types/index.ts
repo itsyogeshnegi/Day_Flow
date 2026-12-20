@@ -676,6 +676,7 @@ export interface IFitnessDashboard {
 
 export type ShoppingCategory =
   | "groceries"
+  | "medicines"
   | "household"
   | "electronics"
   | "personal"

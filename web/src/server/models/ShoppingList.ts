@@ -12,7 +12,7 @@ export interface IShoppingListDocument extends Document {
   userId: string;
   title: string;
   dateKey: string;
-  category: "groceries" | "household" | "electronics" | "personal" | "other";
+  category: "groceries" | "medicines" | "household" | "electronics" | "personal" | "other";
   items: IShoppingItemSubdoc[];
   notes?: string;
   createdAt: Date;
@@ -36,7 +36,7 @@ const ShoppingListSchema = new Schema<IShoppingListDocument>(
     dateKey: { type: String, required: true, index: true },
     category: {
       type: String,
-      enum: ["groceries", "household", "electronics", "personal", "other"],
+      enum: ["groceries", "medicines", "household", "electronics", "personal", "other"],
       default: "groceries",
     },
     items: { type: [ShoppingItemSchema], default: [] },

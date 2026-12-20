@@ -202,6 +202,7 @@ export function ShoppingListDialog({
               onChange={(e) => setCategory(e.target.value as ShoppingCategory)}
             >
               <option value="groceries">Groceries</option>
+              <option value="medicines">Medicines</option>
               <option value="household">Household</option>
               <option value="electronics">Electronics</option>
               <option value="personal">Personal Care</option>

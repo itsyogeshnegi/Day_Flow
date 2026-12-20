@@ -16,7 +16,7 @@ const createShoppingListSchema = z.object({
   title: z.string().trim().min(1).max(140),
   dateKey: z.string().regex(dateKeyRegex),
   category: z
-    .enum(["groceries", "household", "electronics", "personal", "other"])
+    .enum(["groceries", "medicines", "household", "electronics", "personal", "other"])
     .optional()
     .default("groceries"),
   items: z.array(shoppingItemInputSchema).max(150).optional().default([]),
@@ -37,6 +37,15 @@ describe("Shopping & Groceries List Suite", () => {
     assert.strictEqual(parsed.success, true);
     assert.strictEqual(parsed.data.items.length, 2);
     assert.strictEqual(parsed.data.dateKey, "2026-12-06");
+
+    const medicinesList = createShoppingListSchema.safeParse({
+      title: "Pharmacy Refill",
+      dateKey: "2026-12-20",
+      category: "medicines",
+      items: [{ name: "Vitamin D3", quantity: "1 strip", estimatedPrice: 220 }],
+    });
+    assert.strictEqual(medicinesList.success, true);
+    assert.strictEqual(medicinesList.data.category, "medicines");
   });
 
   test("Rejects missing list name or malformed dateKey", () => {

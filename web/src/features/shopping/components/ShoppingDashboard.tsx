@@ -42,6 +42,7 @@ const ShoppingListDetailModal = dynamic(
 const CATEGORY_TABS = [
   { value: "all", label: "All" },
   { value: "groceries", label: "Groceries" },
+  { value: "medicines", label: "Medicines" },
   { value: "household", label: "Household" },
   { value: "electronics", label: "Electronics" },
   { value: "personal", label: "Personal" },
