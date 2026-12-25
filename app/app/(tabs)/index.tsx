@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/NativeComponents";
 import { useTasks, useToggleTaskComplete } from "@/hooks/useTasks";
 import { useTodayHabits, useCheckInHabit } from "@/hooks/useHabits";
-import { useActiveFocusSession } from "@/hooks/useFocus";
 import { useEvents } from "@/hooks/useCalendar";
 import { useAnalyticsSummary } from "@/hooks/useAnalytics";
 
@@ -40,12 +39,6 @@ export default function TodayScreen() {
     isLoading: habitsLoading,
     refetch: refetchHabits,
   } = useTodayHabits();
-
-  const {
-    data: activeSession,
-    isLoading: focusLoading,
-    refetch: refetchFocus,
-  } = useActiveFocusSession();
 
   const {
     data: events = [],
@@ -68,7 +61,6 @@ export default function TodayScreen() {
     await Promise.all([
       refetchTasks(),
       refetchHabits(),
-      refetchFocus(),
       refetchEvents(),
       refetchAnalytics(),
     ]);
@@ -108,108 +100,65 @@ export default function TodayScreen() {
       }
     >
       {/* Header Greeting */}
-      <View style={{ marginBottom: 16 }}>
-        <Text style={{ color: theme.textSecondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase" }}>
+      <View style={{ marginBottom: 16, paddingTop: 4 }}>
+        <Text
+          style={{
+            color: theme.textMuted,
+            fontSize: 11,
+            fontWeight: "600",
+            textTransform: "uppercase",
+            letterSpacing: 0.7,
+          }}
+        >
           {formattedDate}
         </Text>
-        <Text style={{ color: theme.text, fontSize: 24, fontWeight: "800", marginTop: 2 }}>
-          {getGreeting()} 👋
+        <Text
+          style={{
+            color: theme.text,
+            fontSize: 22,
+            fontWeight: "700",
+            marginTop: 2,
+            letterSpacing: -0.4,
+          }}
+        >
+          {getGreeting()}
         </Text>
       </View>
 
-      {/* Daily Score & Progress Banner */}
-      <Card
-        style={{
-          backgroundColor: isDark ? "#121929" : "#EEF2FF",
-          borderColor: isDark ? "#1E293B" : "#C7D2FE",
-        }}
-      >
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+      {/* Daily Progress Summary */}
+      <Card style={{ padding: 16 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 12 }}>
           <View>
-            <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>
-              Daily Execution Velocity
+            <Text style={{ color: theme.textMuted, fontSize: 11, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
+              Daily Progress
             </Text>
-            <Text style={{ color: theme.text, fontSize: 18, fontWeight: "800", marginTop: 2 }}>
-              {completedTasks} of {tasks.length} tasks completed
-            </Text>
-          </View>
-          <View
-            style={{
-              backgroundColor: theme.primary,
-              borderRadius: 12,
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-            }}
-          >
-            <Text style={{ color: "#FFF", fontWeight: "800", fontSize: 14 }}>
-              {taskProgress}%
+            <Text style={{ color: theme.text, fontSize: 16, fontWeight: "600", marginTop: 4 }}>
+              {completedTasks} / {safeTasks.length} completed
             </Text>
           </View>
+          <Text style={{ color: theme.text, fontWeight: "700", fontSize: 20, letterSpacing: -0.5 }}>
+            {taskProgress}%
+          </Text>
         </View>
-        <ProgressBar progress={taskProgress} height={6} />
-      </Card>
-
-      {/* Focus Timer Status Card */}
-      <Card
-        onPress={() => router.push("/focus" as any)}
-        style={{
-          borderLeftWidth: 4,
-          borderLeftColor: activeSession?.status === "running" ? theme.success : theme.primary,
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: activeSession?.status === "running" ? theme.successLight : theme.primaryLight,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Feather
-                name="clock"
-                size={18}
-                color={activeSession?.status === "running" ? theme.success : theme.primary}
-              />
-            </View>
-            <View>
-              <Text style={{ color: theme.text, fontSize: 14, fontWeight: "700" }}>
-                {activeSession?.status === "running"
-                  ? "Flow State in Progress"
-                  : activeSession?.status === "paused"
-                  ? "Focus Session Paused"
-                  : "Deep Focus Pomodoro"}
-              </Text>
-              <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 1 }}>
-                {activeSession?.taskTitle
-                  ? `Active on: ${activeSession.taskTitle}`
-                  : "Tap to launch a 25-minute focus session"}
-              </Text>
-            </View>
-          </View>
-          <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-        </View>
+        <ProgressBar progress={taskProgress} height={4} color={theme.primary} />
       </Card>
 
       {/* Today's Tasks */}
       <SectionHeader
-        title="Today's Deliverables"
-        count={tasks.length}
+        title="Tasks"
+        count={safeTasks.length}
         actionText="View all"
         onAction={() => router.push("/tasks" as any)}
       />
 
-      {tasks.length === 0 ? (
+      {safeTasks.length === 0 ? (
         <Card>
-          <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: "center", paddingVertical: 8 }}>
-            No deliverables scheduled for today. Great work or plan ahead!
+          <Text style={{ color: theme.textMuted, fontSize: 12, textAlign: "center", paddingVertical: 6 }}>
+            No tasks scheduled for today.
           </Text>
         </Card>
       ) : (
-        tasks.slice(0, 5).map((task) => (
+        safeTasks.slice(0, 5).map((task) => (
           <Card key={task._id} style={{ marginBottom: 8, paddingVertical: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Checkbox
@@ -257,7 +206,7 @@ export default function TodayScreen() {
 
       {/* Today's Habits */}
       <SectionHeader
-        title="Daily Habit Disciplines"
+        title="Habits"
         count={safeHabits.length}
         actionText="Manage"
         onAction={() => router.push("/habits" as any)}
@@ -265,8 +214,8 @@ export default function TodayScreen() {
 
       {safeHabits.length === 0 ? (
         <Card>
-          <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: "center", paddingVertical: 8 }}>
-            No daily habits configured. Build compounding daily routines!
+          <Text style={{ color: theme.textMuted, fontSize: 12, textAlign: "center", paddingVertical: 6 }}>
+            No habits scheduled for today.
           </Text>
         </Card>
       ) : (
@@ -274,15 +223,15 @@ export default function TodayScreen() {
           <Card key={item.habit?._id || item.habit?.id} style={{ marginBottom: 8, paddingVertical: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: theme.text, fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ color: theme.text, fontSize: 14, fontWeight: "600" }}>
                   {item.habit?.name || "Habit"}
                 </Text>
-                <Text style={{ color: theme.urgent, fontSize: 11, marginTop: 2, fontWeight: "600" }}>
-                  🔥 Streak: {item.streak || item.habit?.streakCurrent || 0} days
+                <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 2 }}>
+                  Streak: {item.streak || item.habit?.streakCurrent || 0}d
                 </Text>
               </View>
               <Button
-                title={item.status === "completed" ? "Completed ✓" : "Check-in"}
+                title={item.status === "completed" ? "Done" : "Check in"}
                 variant={item.status === "completed" ? "outline" : "primary"}
                 size="sm"
                 onPress={() =>

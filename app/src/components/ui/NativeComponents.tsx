@@ -11,7 +11,7 @@ import {
   ViewStyle,
   TextStyle,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeContext";
 
 // --- Card ---
@@ -32,16 +32,11 @@ export const Card: React.FC<CardProps> = ({
 
   const cardStyle: ViewStyle = {
     backgroundColor: theme.card,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
     borderWidth: bordered ? 1 : 0,
     borderColor: theme.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   };
 
   if (onPress) {
@@ -87,20 +82,20 @@ export const Badge: React.FC<BadgeProps> = ({
   let border = "transparent";
 
   if (variant === "primary") {
-    bg = isDark ? "rgba(99, 102, 241, 0.2)" : "rgba(79, 70, 229, 0.12)";
-    text = theme.primary;
+    bg = isDark ? "rgba(59, 130, 246, 0.14)" : "rgba(37, 99, 235, 0.08)";
+    text = isDark ? "#93C5FD" : theme.primary;
   } else if (variant === "urgent") {
-    bg = isDark ? "rgba(244, 63, 94, 0.2)" : "rgba(244, 63, 94, 0.12)";
-    text = theme.urgent;
+    bg = isDark ? "rgba(239, 68, 68, 0.14)" : "rgba(239, 68, 68, 0.08)";
+    text = isDark ? "#FCA5A5" : theme.urgent;
   } else if (variant === "warning") {
-    bg = isDark ? "rgba(245, 158, 11, 0.2)" : "rgba(245, 158, 11, 0.12)";
-    text = theme.warning;
+    bg = isDark ? "rgba(234, 179, 8, 0.14)" : "rgba(245, 158, 11, 0.1)";
+    text = isDark ? "#FDE047" : "#B45309";
   } else if (variant === "success") {
-    bg = isDark ? "rgba(16, 185, 129, 0.2)" : "rgba(16, 185, 129, 0.12)";
-    text = theme.success;
+    bg = isDark ? "rgba(34, 197, 94, 0.14)" : "rgba(16, 185, 129, 0.1)";
+    text = isDark ? "#86EFAC" : "#047857";
   } else if (variant === "info") {
-    bg = isDark ? "rgba(6, 182, 212, 0.2)" : "rgba(6, 182, 212, 0.12)";
-    text = theme.info;
+    bg = isDark ? "rgba(56, 189, 248, 0.14)" : "rgba(14, 165, 233, 0.1)";
+    text = isDark ? "#7DD3FC" : theme.info;
   } else if (variant === "outline") {
     bg = "transparent";
     text = theme.textSecondary;
@@ -114,9 +109,9 @@ export const Badge: React.FC<BadgeProps> = ({
           backgroundColor: bg,
           borderColor: border,
           borderWidth: variant === "outline" ? 1 : 0,
-          paddingHorizontal: 8,
-          paddingVertical: 3,
-          borderRadius: 8,
+          paddingHorizontal: 7,
+          paddingVertical: 2,
+          borderRadius: 6,
           alignSelf: "flex-start",
         },
         style,
@@ -126,9 +121,9 @@ export const Badge: React.FC<BadgeProps> = ({
         style={{
           color: text,
           fontSize: 10,
-          fontWeight: "700",
-          textTransform: "uppercase",
-          letterSpacing: 0.5,
+          fontWeight: "600",
+          textTransform: "capitalize",
+          letterSpacing: 0.2,
         }}
       >
         {label}
@@ -199,11 +194,11 @@ export const Button: React.FC<ButtonProps> = ({
           borderWidth: variant === "outline" ? 1 : 0,
           paddingVertical: paddingV,
           paddingHorizontal: paddingH,
-          borderRadius: 12,
+          borderRadius: 10,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          opacity: disabled ? 0.5 : 1,
+          opacity: disabled ? 0.45 : 1,
           gap: 6,
         },
         style,
@@ -349,15 +344,15 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           backgroundColor: theme.inputBackground,
           borderColor: theme.border,
           borderWidth: 1,
-          borderRadius: 12,
+          borderRadius: 10,
           paddingHorizontal: 12,
-          paddingVertical: 8,
+          paddingVertical: 9,
           marginBottom: 12,
         },
         style,
       ]}
     >
-      <Text style={{ marginRight: 8, color: theme.textSecondary }}>🔍</Text>
+      <Feather name="search" size={15} color={theme.textMuted} style={{ marginRight: 8 }} />
       <TextInput
         placeholder={placeholder}
         placeholderTextColor={theme.textMuted}
@@ -372,7 +367,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       />
       {value.length > 0 && onClear && (
         <TouchableOpacity onPress={onClear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: "bold" }}>✕</Text>
+          <Feather name="x" size={15} color={theme.textSecondary} />
         </TouchableOpacity>
       )}
     </View>
@@ -404,8 +399,8 @@ export const Checkbox: React.FC<CheckboxProps> = ({
           width: size,
           height: size,
           borderRadius: 6,
-          borderWidth: 2,
-          borderColor: checked ? theme.primary : theme.border,
+          borderWidth: 1.5,
+          borderColor: checked ? theme.primary : theme.textMuted,
           backgroundColor: checked ? theme.primary : "transparent",
           alignItems: "center",
           justifyContent: "center",
@@ -413,11 +408,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         style,
       ]}
     >
-      {checked && (
-        <Text style={{ color: "#FFFFFF", fontSize: size * 0.6, fontWeight: "bold" }}>
-          ✓
-        </Text>
-      )}
+      {checked && <Feather name="check" size={size * 0.65} color="#FFFFFF" />}
     </TouchableOpacity>
   );
 };
@@ -520,16 +511,31 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       style={{
         alignItems: "center",
         justifyContent: "center",
-        padding: 32,
-        marginVertical: 20,
+        paddingVertical: 36,
+        paddingHorizontal: 24,
+        marginVertical: 12,
       }}
     >
-      <Text style={{ fontSize: 40, marginBottom: 12 }}>{icon}</Text>
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 12,
+          backgroundColor: theme.secondary,
+          borderWidth: 1,
+          borderColor: theme.border,
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 12,
+        }}
+      >
+        <Feather name="inbox" size={20} color={theme.textSecondary} />
+      </View>
       <Text
         style={{
           color: theme.text,
-          fontSize: 16,
-          fontWeight: "bold",
+          fontSize: 15,
+          fontWeight: "600",
           textAlign: "center",
         }}
       >
@@ -540,7 +546,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           color: theme.textSecondary,
           fontSize: 12,
           textAlign: "center",
-          marginTop: 6,
+          marginTop: 4,
           maxWidth: 260,
           lineHeight: 18,
         }}
@@ -585,25 +591,34 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          marginVertical: 10,
+          marginTop: 18,
+          marginBottom: 8,
         },
         style,
       ]}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Text style={{ color: theme.text, fontSize: 15, fontWeight: "700" }}>
+        <Text
+          style={{
+            color: theme.textSecondary,
+            fontSize: 11,
+            fontWeight: "600",
+            textTransform: "uppercase",
+            letterSpacing: 0.6,
+          }}
+        >
           {title}
         </Text>
         {count !== undefined && (
           <View
             style={{
               backgroundColor: theme.secondary,
-              borderRadius: 10,
-              paddingHorizontal: 6,
+              borderRadius: 6,
+              paddingHorizontal: 5,
               paddingVertical: 1,
             }}
           >
-            <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: "600" }}>
+            <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: "600" }}>
               {count}
             </Text>
           </View>
@@ -611,7 +626,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
       </View>
       {actionText && onAction && (
         <TouchableOpacity onPress={onAction} activeOpacity={0.7}>
-          <Text style={{ color: theme.primary, fontSize: 12, fontWeight: "600" }}>
+          <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: "500" }}>
             {actionText}
           </Text>
         </TouchableOpacity>
@@ -682,9 +697,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
               {title}
             </Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={{ color: theme.textSecondary, fontSize: 16, fontWeight: "bold" }}>
-                ✕
-              </Text>
+              <Feather name="x" size={18} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
           <ScrollView

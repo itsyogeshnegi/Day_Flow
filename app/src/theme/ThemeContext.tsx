@@ -13,7 +13,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  themeMode: "system",
+  themeMode: "dark",
   isDark: true,
   theme: colors.dark,
   setThemeMode: () => {},
@@ -23,7 +23,7 @@ const THEME_STORAGE_KEY = "dayflow_theme_preference";
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemScheme = useColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("system");
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("dark");
 
   useEffect(() => {
     async function loadTheme() {

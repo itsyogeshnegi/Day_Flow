@@ -145,11 +145,11 @@ export default function HabitsScreen() {
 
                     {/* Streaks & Info Row */}
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8 }}>
-                      <Text style={{ color: theme.urgent, fontSize: 12, fontWeight: "800" }}>
-                        🔥 {habit.streakCurrent || 0}d current
+                      <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: "600" }}>
+                        Streak: {habit.streakCurrent || 0}d
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
-                        🏆 Best: {habit.streakBest || 0}d
+                      <Text style={{ color: theme.textMuted, fontSize: 11 }}>
+                        Best: {habit.streakBest || 0}d
                       </Text>
                       <Badge label={habit.frequency} variant="outline" />
                     </View>

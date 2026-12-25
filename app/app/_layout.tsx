@@ -60,54 +60,25 @@ function RootNavigation() {
       <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: theme.surface },
+          headerStyle: { backgroundColor: theme.background },
           headerTintColor: theme.text,
-          headerTitleStyle: { fontWeight: "700", fontSize: 16 },
+          headerTitleStyle: { fontWeight: "600", fontSize: 16 },
+          headerBackTitleVisible: false,
           contentStyle: { backgroundColor: theme.background },
           headerShadowVisible: false,
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="habits/index"
-          options={{ title: "Habit Tracker & Streaks" }}
-        />
-        <Stack.Screen
-          name="shopping/index"
-          options={{ title: "Shopping & Groceries" }}
-        />
-        <Stack.Screen
-          name="wishlist/index"
-          options={{ title: "Wish List" }}
-        />
-        <Stack.Screen
-          name="cashflow/index"
-          options={{ title: "Money Plan" }}
-        />
-        <Stack.Screen
-          name="fitness/index"
-          options={{ title: "Food & Fitness" }}
-        />
-        <Stack.Screen
-          name="interviews/index"
-          options={{ title: "Interviews & Schedule" }}
-        />
-        <Stack.Screen
-          name="subscriptions/index"
-          options={{ title: "Subscriptions & EMIs" }}
-        />
-        <Stack.Screen
-          name="notes/index"
-          options={{ title: "Interview Notes & PKM" }}
-        />
-        <Stack.Screen
-          name="analytics/index"
-          options={{ title: "Productivity Analytics" }}
-        />
-        <Stack.Screen
-          name="settings/index"
-          options={{ title: "Application Settings" }}
-        />
+        <Stack.Screen name="habits/index" options={{ title: "Habits" }} />
+        <Stack.Screen name="shopping/index" options={{ title: "Shopping" }} />
+        <Stack.Screen name="wishlist/index" options={{ title: "Wish List" }} />
+        <Stack.Screen name="cashflow/index" options={{ title: "Money Plan" }} />
+        <Stack.Screen name="fitness/index" options={{ title: "Food & Fitness" }} />
+        <Stack.Screen name="interviews/index" options={{ title: "Interviews" }} />
+        <Stack.Screen name="subscriptions/index" options={{ title: "Subscriptions" }} />
+        <Stack.Screen name="notes/index" options={{ title: "Notes" }} />
+        <Stack.Screen name="analytics/index" options={{ title: "Analytics" }} />
+        <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
         <Stack.Screen
           name="(auth)/sign-in"
           options={{ headerShown: false }}
