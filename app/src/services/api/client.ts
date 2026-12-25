@@ -276,6 +276,9 @@ export class ApiClient {
 
       if (!response.ok) {
         if (response.status === 401) {
+          if (__DEV__) {
+            console.warn(`[DayFlow API 401] ${options.method || "GET"} ${url}`);
+          }
           await this.clearSession();
           this.onSessionExpiredCallback?.();
         }

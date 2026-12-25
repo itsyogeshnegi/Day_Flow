@@ -41,8 +41,17 @@ export default function SignInScreen() {
   };
 
   const handleDemoSignIn = async () => {
+    const baseUrl = ApiClient.getBaseUrl();
+    if (baseUrl.startsWith("https://")) {
+      Alert.alert(
+        "Sign In Required",
+        "Demo mode is only available on a local backend with ALLOW_DEMO_AUTH=true. Please sign in with your DayFlow email and password."
+      );
+      return;
+    }
     try {
       await SecureStore.setItemAsync("clerk-session-token", "user_dayflow_demo_default");
+      ApiClient.setToken("user_dayflow_demo_default");
       router.replace("/(tabs)");
     } catch {
       router.replace("/(tabs)");

@@ -63,12 +63,23 @@ export async function getAuthenticatedUser(req?: NextRequest): Promise<AuthConte
     }
   }
 
-  // 3. Try Clerk Bearer JWT verification (for mobile / API clients)
+  // 3. Try signed DayFlow session token or Clerk Bearer JWT (for mobile / API clients)
   if (req) {
     const authHeader = req.headers.get("authorization");
     if (authHeader && authHeader.startsWith("Bearer ")) {
       const token = authHeader.slice(7).trim();
       if (token && token !== "null" && token !== "undefined") {
+        // First check signed DayFlow session token (issued by /api/auth/mobile/login)
+        const session = verifySessionToken(token);
+        if (session) {
+          return {
+            userId: session.userId,
+            email: session.email,
+            role: session.role,
+          };
+        }
+
+        // Fall back to cryptographically verified Clerk Bearer JWT if configured
         if (isClerkConfigured()) {
           try {
             const payload = await verifyToken(token, {
@@ -79,16 +90,6 @@ export async function getAuthenticatedUser(req?: NextRequest): Promise<AuthConte
             }
           } catch {
             return null;
-          }
-        } else {
-          // Also allow signed DayFlow session token as Bearer
-          const session = verifySessionToken(token);
-          if (session) {
-            return {
-              userId: session.userId,
-              email: session.email,
-              role: session.role,
-            };
           }
         }
       }
