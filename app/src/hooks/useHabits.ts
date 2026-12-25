@@ -12,8 +12,10 @@ export function useHabits() {
   return useQuery({
     queryKey: HABIT_QUERY_KEYS.list(),
     queryFn: async () => {
-      const res = await ApiClient.get<{ success: boolean; data: IHabit[] }>("/habits");
-      return res.data || [];
+      const res = await ApiClient.get<{ success: boolean; data: IHabit[] | { habits?: IHabit[] } }>("/habits");
+      if (Array.isArray(res.data)) return res.data;
+      if (res.data && Array.isArray((res.data as any).habits)) return (res.data as any).habits;
+      return [];
     },
   });
 }
@@ -22,8 +24,24 @@ export function useTodayHabits() {
   return useQuery({
     queryKey: HABIT_QUERY_KEYS.today(),
     queryFn: async () => {
-      const res = await ApiClient.get<{ success: boolean; data: ITodayHabitItem[] }>("/habits/today");
-      return res.data || [];
+      const res = await ApiClient.get<{
+        success: boolean;
+        data: ITodayHabitItem[] | { habits?: any[] };
+      }>("/habits/today");
+      const raw = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.habits)
+        ? res.data.habits
+        : [];
+      // Normalize backend IHabitWithStatus items into ITodayHabitItem shape
+      return raw.map((item: any): ITodayHabitItem => {
+        if (item?.habit) return item as ITodayHabitItem;
+        return {
+          habit: item,
+          status: item.todayStatus || item.status || "pending",
+          streak: item.streakCurrent ?? item.streak ?? 0,
+        };
+      });
     },
   });
 }

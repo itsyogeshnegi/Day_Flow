@@ -88,8 +88,11 @@ export default function TodayScreen() {
     day: "numeric",
   }).format(new Date());
 
-  const completedTasks = tasks.filter((t) => t.status === "completed").length;
-  const taskProgress = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+  const safeHabits = Array.isArray(todayHabits) ? todayHabits : [];
+  const safeEvents = Array.isArray(events) ? events : [];
+  const completedTasks = safeTasks.filter((t) => t.status === "completed").length;
+  const taskProgress = safeTasks.length > 0 ? Math.round((completedTasks / safeTasks.length) * 100) : 0;
   const todayDateKey = new Date().toISOString().split("T")[0];
 
   return (
@@ -255,27 +258,27 @@ export default function TodayScreen() {
       {/* Today's Habits */}
       <SectionHeader
         title="Daily Habit Disciplines"
-        count={todayHabits.length}
+        count={safeHabits.length}
         actionText="Manage"
         onAction={() => router.push("/habits" as any)}
       />
 
-      {todayHabits.length === 0 ? (
+      {safeHabits.length === 0 ? (
         <Card>
           <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: "center", paddingVertical: 8 }}>
             No daily habits configured. Build compounding daily routines!
           </Text>
         </Card>
       ) : (
-        todayHabits.slice(0, 4).map((item) => (
-          <Card key={item.habit._id} style={{ marginBottom: 8, paddingVertical: 12 }}>
+        safeHabits.slice(0, 4).map((item) => (
+          <Card key={item.habit?._id || item.habit?.id} style={{ marginBottom: 8, paddingVertical: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <View style={{ flex: 1, marginRight: 12 }}>
                 <Text style={{ color: theme.text, fontSize: 14, fontWeight: "700" }}>
-                  {item.habit.name}
+                  {item.habit?.name || "Habit"}
                 </Text>
                 <Text style={{ color: theme.urgent, fontSize: 11, marginTop: 2, fontWeight: "600" }}>
-                  🔥 Streak: {item.streak || item.habit.streakCurrent || 0} days
+                  🔥 Streak: {item.streak || item.habit?.streakCurrent || 0} days
                 </Text>
               </View>
               <Button
@@ -284,7 +287,7 @@ export default function TodayScreen() {
                 size="sm"
                 onPress={() =>
                   checkInHabitMutation.mutate({
-                    habitId: item.habit._id,
+                    habitId: item.habit._id || item.habit.id,
                     dateKey: todayDateKey,
                     status: "completed",
                   })
@@ -296,15 +299,15 @@ export default function TodayScreen() {
       )}
 
       {/* Upcoming Events */}
-      {events.length > 0 && (
+      {safeEvents.length > 0 && (
         <>
           <SectionHeader
             title="Schedule & Events"
-            count={events.length}
+            count={safeEvents.length}
             actionText="Calendar"
             onAction={() => router.push("/calendar" as any)}
           />
-          {events.slice(0, 3).map((event) => (
+          {safeEvents.slice(0, 3).map((event) => (
             <Card key={event._id} style={{ marginBottom: 8 }}>
               <Text style={{ color: theme.text, fontSize: 13, fontWeight: "700" }}>
                 {event.title}
