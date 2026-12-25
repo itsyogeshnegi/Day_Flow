@@ -4,6 +4,7 @@ import { InterviewModel } from "@/server/models/Interview";
 import { ReminderRepository } from "./reminder.repository";
 import { memoryDb } from "./memoryStore";
 import { IInterview, IInterviewRound, IInterviewSummary } from "@/types";
+import { clampQueryLimit } from "@/server/utils/query-bounds";
 import { CreateInterviewInput, UpdateInterviewInput } from "../validators/interview.validator";
 
 function normalizeRound(r: any, idx: number): IInterviewRound {
@@ -95,7 +96,10 @@ export class InterviewRepository {
 
     if (db) {
       const query: any = { userId };
-      if (filters?.status && filters.status !== "all" && filters.status !== "upcoming") {
+      if (filters?.status === "upcoming") {
+        query.status = { $in: ["scheduled", "in_progress"] };
+        query.interviewDateKey = { $gte: getTodayDateKey() };
+      } else if (filters?.status && filters.status !== "all") {
         query.status = filters.status;
       }
       if (filters?.sourceType && filters.sourceType !== "all") {
@@ -104,6 +108,7 @@ export class InterviewRepository {
 
       const docs = await InterviewModel.find(query)
         .sort({ interviewDateKey: 1, interviewTime: 1, createdAt: -1 })
+        .limit(clampQueryLimit(250, 250, 300))
         .lean()
         .exec();
       list = docs.map(normalizeInterview);

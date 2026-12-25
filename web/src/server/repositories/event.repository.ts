@@ -4,6 +4,7 @@ import { EventModel, IEventDocument } from "@/server/models/Event";
 import { ReminderRepository } from "./reminder.repository";
 import { memoryDb } from "./memoryStore";
 import { IEvent } from "@/types";
+import { clampQueryLimit } from "@/server/utils/query-bounds";
 import { CreateEventInput, UpdateEventInput } from "../validators/event.validator";
 
 function normalizeEvent(doc: any): IEvent {
@@ -65,7 +66,11 @@ export class EventRepository {
         ];
       }
 
-      const docs = await EventModel.find(query).sort({ startAt: 1, startDateKey: 1 }).lean().exec();
+      const docs = await EventModel.find(query)
+        .sort({ startAt: 1, startDateKey: 1 })
+        .limit(clampQueryLimit(300, 300, 500))
+        .lean()
+        .exec();
       return docs.map(normalizeEvent);
     }
 

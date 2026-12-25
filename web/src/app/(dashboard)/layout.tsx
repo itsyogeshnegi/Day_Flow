@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { ToastProvider } from "@/components/ui/toast";
 import { UserProvider } from "@/components/layout/user-provider";
+import { OfflineStatusBanner } from "@/components/pwa/OfflineStatusBanner";
 
 const CommandPalette = dynamic(
   () => import("@/components/layout/command-palette").then((m) => m.CommandPalette),
@@ -52,6 +53,8 @@ export default function DashboardLayout({
             onOpenSearch={() => setSearchOpen(true)}
             onToggleMobileNav={() => setMobileNavOpen(true)}
           />
+
+          <OfflineStatusBanner />
 
           <main className="flex-1 px-4 sm:px-7 py-5 sm:py-6 max-w-[1440px] w-full mx-auto min-w-0 animate-in fade-in duration-150">
             {children}

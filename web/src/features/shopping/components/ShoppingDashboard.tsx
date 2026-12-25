@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import {
   ShoppingCart,
@@ -29,6 +29,7 @@ import { ShoppingApiClient } from "../services/shopping.api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useVersionedData } from "@/hooks/useVersionedData";
 import { stableClientKey } from "@/lib/swr-cache";
+import { enqueueOfflineAction, isProbablyOfflineError } from "@/lib/offline-queue";
 
 const ShoppingListDialog = dynamic(
   () => import("./ShoppingListDialog").then((m) => m.ShoppingListDialog),
@@ -106,6 +107,14 @@ export function ShoppingDashboard() {
   const summary = payload?.summary;
   const openedList = lists.find((l) => l._id === openedListId) || null;
 
+  useEffect(() => {
+    const handleSynced = () => {
+      void loadLists();
+    };
+    window.addEventListener("dayflow-offline-synced", handleSynced);
+    return () => window.removeEventListener("dayflow-offline-synced", handleSynced);
+  }, [loadLists]);
+
   const handleSaveList = async (body: Partial<IShoppingList>) => {
     if (editingList) {
       await ShoppingApiClient.update(editingList._id, body);
@@ -127,10 +136,28 @@ export function ShoppingDashboard() {
   };
 
   const handleToggleItem = async (listId: string, itemId: string, checked: boolean) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineAction("shopping:toggleItem", { listId, itemId, checked });
+      toast({
+        title: "Saved offline",
+        description: "Will sync automatically when you're back online.",
+        type: "info",
+      });
+      return;
+    }
     try {
       await ShoppingApiClient.toggleItem(listId, itemId, checked);
       await loadLists();
     } catch (err: any) {
+      if (isProbablyOfflineError(err)) {
+        enqueueOfflineAction("shopping:toggleItem", { listId, itemId, checked });
+        toast({
+          title: "Saved offline",
+          description: "Network unavailable — queued to sync automatically.",
+          type: "info",
+        });
+        return;
+      }
       toast({ title: "Update failed", description: err.message, type: "error" });
     }
   };
@@ -139,19 +166,55 @@ export function ShoppingDashboard() {
     listId: string,
     item: { name: string; quantity?: string; estimatedPrice?: number | null }
   ) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineAction("shopping:addItem", { listId, ...item });
+      toast({
+        title: "Item queued offline",
+        description: "Will be added automatically when you're back online.",
+        type: "info",
+      });
+      return;
+    }
     try {
       await ShoppingApiClient.addItem(listId, item);
       await loadLists();
     } catch (err: any) {
+      if (isProbablyOfflineError(err)) {
+        enqueueOfflineAction("shopping:addItem", { listId, ...item });
+        toast({
+          title: "Item queued offline",
+          description: "Network unavailable — queued to sync automatically.",
+          type: "info",
+        });
+        return;
+      }
       toast({ title: "Add item failed", description: err.message, type: "error" });
     }
   };
 
   const handleRemoveItem = async (listId: string, itemId: string) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineAction("shopping:removeItem", { listId, itemId });
+      toast({
+        title: "Removal queued offline",
+        description: "Will sync automatically when you're back online.",
+        type: "info",
+      });
+      return;
+    }
     try {
       await ShoppingApiClient.removeItem(listId, itemId);
       await loadLists();
     } catch (err: any) {
+      if (isProbablyOfflineError(err)) {
+        enqueueOfflineAction("shopping:removeItem", { listId, itemId });
+        toast({
+          title: "Removal queued offline",
+          description: "Network unavailable — queued to sync automatically.",
+          type: "info",
+        });
+        return;
+      }
       toast({ title: "Remove failed", description: err.message, type: "error" });
     }
   };

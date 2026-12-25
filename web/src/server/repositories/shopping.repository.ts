@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/server/db/mongodb";
 import { ShoppingListModel } from "@/server/models/ShoppingList";
 import { memoryDb } from "./memoryStore";
 import { escapeRegex } from "@/server/utils/crypto";
+import { clampQueryLimit } from "@/server/utils/query-bounds";
 import { IShoppingItem, IShoppingList, IShoppingSummary } from "@/types";
 import {
   CreateShoppingListInput,
@@ -61,6 +62,7 @@ export class ShoppingRepository {
 
       const docs = await ShoppingListModel.find(filter)
         .sort({ dateKey: -1, createdAt: -1 })
+        .limit(clampQueryLimit(200, 200, 250))
         .lean()
         .exec();
       lists = docs.map(normalizeList);

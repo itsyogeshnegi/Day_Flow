@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/server/db/mongodb";
 import { WishModel } from "@/server/models/Wish";
 import { memoryDb } from "./memoryStore";
 import { escapeRegex } from "@/server/utils/crypto";
+import { clampQueryLimit } from "@/server/utils/query-bounds";
 import { IWish, IWishSummary } from "@/types";
 import {
   CreateWishInput,
@@ -52,6 +53,7 @@ export class WishRepository {
 
       const docs = await WishModel.find(filter)
         .sort({ startedDateKey: -1, createdAt: -1 })
+        .limit(clampQueryLimit(250, 250, 300))
         .lean()
         .exec();
       return docs.map(normalizeWish);
