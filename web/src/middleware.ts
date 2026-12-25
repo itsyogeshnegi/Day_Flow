@@ -107,6 +107,15 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     );
   }
 
+  // Allow Bearer-authenticated mobile requests whose signed 24h DayFlow token
+  // is cryptographically valid at the Edge (each route also verifies via getAuthenticatedUser).
+  if (pathname.startsWith("/api/v1") && hasBearerAuth) {
+    const bearerToken = (req.headers.get("authorization") || "").slice(7).trim();
+    if (await verifySessionTokenEdge(bearerToken)) {
+      return NextResponse.next();
+    }
+  }
+
   if (isClerkConfigured()) {
     return clerkProtectedMiddleware(req, event);
   }
