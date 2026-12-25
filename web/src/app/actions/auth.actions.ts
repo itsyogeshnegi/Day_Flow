@@ -1,11 +1,40 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { currentUser } from "@clerk/nextjs/server";
 import { connectToDatabase } from "@/server/db/mongodb";
 import { UserModel } from "@/server/models/User";
 import { memoryDb } from "@/server/repositories/memoryStore";
 import { IUser } from "@/types";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_MAX_AGE_SECONDS,
+  verifySessionToken,
+} from "@/lib/session";
 import { requireAuthUser, serialize } from "./_action-utils";
+
+export async function getSessionExpiryAction(): Promise<{
+  expiresAt: number | null;
+  maxAgeSeconds: number;
+}> {
+  try {
+    const cookieToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+    if (!cookieToken) {
+      return { expiresAt: null, maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
+    }
+    const session = verifySessionToken(cookieToken);
+    if (!session) {
+      return { expiresAt: 0, maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
+    }
+    const absoluteExp = Math.min(session.exp, session.iat + SESSION_MAX_AGE_SECONDS);
+    return {
+      expiresAt: absoluteExp * 1000,
+      maxAgeSeconds: SESSION_MAX_AGE_SECONDS,
+    };
+  } catch {
+    return { expiresAt: null, maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
+  }
+}
 
 async function resolveClerkProfile() {
   try {

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { IUser } from "@/types";
-import { getMeAction, updateMeAction } from "@/app/actions/auth.actions";
+import { getMeAction, getSessionExpiryAction, updateMeAction } from "@/app/actions/auth.actions";
 import { setClientCacheUserScope } from "@/lib/swr-cache";
 
 interface UserContextType {
@@ -37,6 +37,21 @@ function computeInitials(name?: string, email?: string): string {
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<IUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const loggingOutRef = useRef(false);
+  const expiresAtRef = useRef<number | null>(null);
+
+  const forceExpiredLogout = useCallback(async () => {
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    try {
+      setClientCacheUserScope(null);
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    } finally {
+      if (typeof window !== "undefined") {
+        window.location.replace("/sign-in?expired=1");
+      }
+    }
+  }, []);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -47,16 +62,76 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       } else {
         setClientCacheUserScope(null);
       }
-    } catch {
-      // keep existing state on transient error
+    } catch (err) {
+      if (err instanceof Error && err.message.toLowerCase().includes("unauthorized")) {
+        void forceExpiredLogout();
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [forceExpiredLogout]);
 
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
+
+  // Strict 24-hour auto-logout watcher: logs out even if idle, on tab focus, or device wake
+  useEffect(() => {
+    let active = true;
+    let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const checkExpiryNow = () => {
+      const exp = expiresAtRef.current;
+      if (exp !== null && Date.now() >= exp) {
+        void forceExpiredLogout();
+        return true;
+      }
+      return false;
+    };
+
+    const scheduleCheck = (expiresAt: number) => {
+      expiresAtRef.current = expiresAt;
+      if (checkExpiryNow()) return;
+      if (expiryTimer) clearTimeout(expiryTimer);
+      const remaining = Math.max(0, expiresAt - Date.now());
+      // Cap setTimeout to 24h + 1s (well inside 32-bit signed int max)
+      expiryTimer = setTimeout(() => {
+        void forceExpiredLogout();
+      }, Math.min(remaining, 86_401_000));
+    };
+
+    getSessionExpiryAction()
+      .then((res) => {
+        if (!active) return;
+        if (res.expiresAt === 0) {
+          void forceExpiredLogout();
+        } else if (res.expiresAt) {
+          scheduleCheck(res.expiresAt);
+        }
+      })
+      .catch(() => undefined);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkExpiryNow();
+      }
+    };
+    const handleFocus = () => {
+      checkExpiryNow();
+    };
+    const heartbeat = setInterval(checkExpiryNow, 60_000);
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      active = false;
+      if (expiryTimer) clearTimeout(expiryTimer);
+      clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [forceExpiredLogout]);
 
   const updateProfile = useCallback(async (patch: Partial<IUser>): Promise<IUser> => {
     const data = await updateMeAction({

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 
 export const SESSION_COOKIE_NAME = "dayflow_session";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // Strict 24-hour absolute session (no sliding renewal)
 
 export interface SessionPayload {
   userId: string;
@@ -99,7 +99,12 @@ export function verifySessionToken(token: string): SessionPayload | null {
     }
 
     const parsed = JSON.parse(base64UrlDecode(encodedPayload)) as SessionPayload;
-    if (!parsed.userId || !parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
+    const now = Math.floor(Date.now() / 1000);
+    if (!parsed.userId || !parsed.exp || !parsed.iat) {
+      return null;
+    }
+    // Enforce absolute 24h cap even against legacy longer-lived cookies
+    if (parsed.exp <= now || now - parsed.iat >= SESSION_MAX_AGE_SECONDS) {
       return null;
     }
     return parsed;

@@ -24,6 +24,14 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      setSessionExpired(params.get("expired") === "1");
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +83,15 @@ export default function SignInPage() {
           <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />
         ) : (
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xl space-y-5">
+            {sessionExpired && !error && (
+              <div
+                role="status"
+                className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-500 font-medium"
+              >
+                Your 24-hour session has ended. Please sign in again to continue.
+              </div>
+            )}
+
             {error && (
               <div
                 role="alert"

@@ -8,6 +8,7 @@ import { checkRateLimit } from "@/server/utils/rate-limit";
 import {
   getSessionCookieOptions,
   SESSION_COOKIE_NAME,
+  SESSION_MAX_AGE_SECONDS,
   signSessionToken,
   verifyPassword,
 } from "@/lib/session";
@@ -108,6 +109,7 @@ export async function POST(req: NextRequest) {
       email: userRecord.email,
       role,
     });
+    const sessionExpiresAt = Date.now() + SESSION_MAX_AGE_SECONDS * 1000;
 
     const response = NextResponse.json(
       {
@@ -117,6 +119,7 @@ export async function POST(req: NextRequest) {
           email: userRecord.email,
           name: userRecord.name || "DayFlow User",
           role,
+          sessionExpiresAt,
         },
       },
       { status: 200, headers: { "Cache-Control": "no-store" } }

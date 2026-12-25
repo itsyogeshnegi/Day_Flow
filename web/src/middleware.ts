@@ -3,6 +3,7 @@ import type { NextFetchEvent, NextRequest } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 const SESSION_COOKIE_NAME = "dayflow_session";
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // Strict 24-hour absolute session
 
 const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
@@ -71,9 +72,11 @@ async function verifySessionTokenEdge(token: string | undefined): Promise<boolea
     if (!valid) return false;
 
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(encodedPayload));
-    const payload = JSON.parse(payloadJson) as { userId?: string; exp?: number };
-    if (!payload.userId || !payload.exp) return false;
-    return payload.exp > Math.floor(Date.now() / 1000);
+    const payload = JSON.parse(payloadJson) as { userId?: string; iat?: number; exp?: number };
+    const now = Math.floor(Date.now() / 1000);
+    if (!payload.userId || !payload.exp || !payload.iat) return false;
+    if (payload.exp <= now || now - payload.iat >= SESSION_MAX_AGE_SECONDS) return false;
+    return true;
   } catch {
     return false;
   }
@@ -119,16 +122,25 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
 
   if (!isAuthenticated) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
+      const res = NextResponse.json(
+        { success: false, error: sessionCookie ? "Session expired" : "Unauthorized" },
         { status: 401 }
       );
+      if (sessionCookie) res.cookies.delete(SESSION_COOKIE_NAME);
+      return res;
     }
     const signInUrl = new URL("/sign-in", req.url);
+    if (sessionCookie) {
+      signInUrl.searchParams.set("expired", "1");
+    }
     if (pathname !== "/" && pathname.startsWith("/")) {
       signInUrl.searchParams.set("redirect_url", pathname);
     }
-    return NextResponse.redirect(signInUrl);
+    const res = NextResponse.redirect(signInUrl);
+    if (sessionCookie) {
+      res.cookies.delete(SESSION_COOKIE_NAME);
+    }
+    return res;
   }
 
   return NextResponse.next();
