@@ -85,7 +85,7 @@ export function Sidebar({
         >
           <div className="h-9 w-9 rounded-lg overflow-hidden shadow-md shadow-blue-900/40 border border-blue-500/30 transition-transform group-hover:scale-105 shrink-0 bg-[#050B1E]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/icon-192.png" alt="DayFlow" className="h-full w-full object-cover" />
+            <img src="/icons/icon-192.png?v=5" alt="DayFlow" className="h-full w-full object-cover" />
           </div>
           {!collapsed && (
             <div className="flex flex-col truncate">

@@ -164,7 +164,7 @@ export function PwaInstallPrompt() {
           <div className="h-12 w-12 rounded-xl overflow-hidden border border-blue-500/30 shadow-md shadow-blue-900/30 shrink-0 bg-[#050B1E]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon-192.png"
+              src="/icons/icon-192.png?v=5"
               alt="DayFlow Logo"
               className="h-full w-full object-cover"
             />

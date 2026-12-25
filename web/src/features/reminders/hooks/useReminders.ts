@@ -84,7 +84,7 @@ export function useReminders() {
           try {
             new Notification(`DayFlow Reminder: ${r.eventTitle}`, {
               body: timeMsg,
-              icon: "/favicon.ico",
+              icon: "/icons/icon-192.png?v=5",
             });
           } catch {
             // Fallback to in-app toast

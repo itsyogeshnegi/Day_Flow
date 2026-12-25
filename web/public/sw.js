@@ -1,10 +1,10 @@
-const CACHE_NAME = "dayflow-pwa-v4";
+const CACHE_NAME = "dayflow-pwa-v5";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
-  "/favicon.svg",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
+  "/favicon.svg?v=5",
+  "/icons/icon-192.png?v=5",
+  "/icons/icon-512.png?v=5",
+  "/icons/apple-touch-icon.png?v=5",
 ];
 
 self.addEventListener("install", (event) => {
@@ -49,10 +49,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static app icons & manifest
-  if (STATIC_ASSETS.includes(url.pathname)) {
+  // Network-first for static app icons & manifest so logo updates appear immediately
+  if (
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/favicon.svg" ||
+    url.pathname.startsWith("/icons/")
+  ) {
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request))
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }
@@ -86,8 +98,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon-192.png?v=5",
+      badge: "/icons/icon-192.png?v=5",
       tag: payload.tag || "dayflow-general",
       vibrate: [150, 80, 150],
       data: { url: payload.url || "/today" },
