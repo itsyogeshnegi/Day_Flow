@@ -711,6 +711,36 @@ export interface IShoppingSummary {
   estimatedTotal: number;
 }
 
+export type WishType = "big" | "small";
+
+export type WishStatus = "dreaming" | "saving" | "achieved";
+
+export type WishPriority = "low" | "medium" | "high";
+
+export interface IWish {
+  _id: string;
+  userId: string;
+  title: string;
+  type: WishType;
+  description?: string;
+  url?: string;
+  startedDateKey: string; // YYYY-MM-DD
+  status: WishStatus;
+  priority: WishPriority;
+  estimatedCost?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IWishSummary {
+  totalWishes: number;
+  bigWishes: number;
+  smallWishes: number;
+  achievedWishes: number;
+  activeBigWishes: number;
+  activeSmallWishes: number;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;

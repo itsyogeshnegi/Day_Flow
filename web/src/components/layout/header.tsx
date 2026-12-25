@@ -55,6 +55,7 @@ export function Header({
     cashflow: "Money Plan",
     fitness: "Food & Fitness",
     shopping: "Shopping & Groceries",
+    wishlist: "Wish List",
     subscriptions: "Subscriptions & EMIs",
   };
   const displayTitle =

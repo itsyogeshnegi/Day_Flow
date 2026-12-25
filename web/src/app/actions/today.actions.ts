@@ -7,6 +7,7 @@ import { EventRepository } from "@/server/repositories/event.repository";
 import { SubscriptionRepository } from "@/server/repositories/subscription.repository";
 import { FitnessRepository } from "@/server/repositories/fitness.repository";
 import { CashflowRepository } from "@/server/repositories/cashflow.repository";
+import { WishRepository } from "@/server/repositories/wish.repository";
 import { AnalyticsService } from "@/server/services/analytics.service";
 import { requireAuthUser, serialize } from "./_action-utils";
 import { stableCacheKey, withVersionedCache } from "@/server/cache/redis";
@@ -51,6 +52,8 @@ export async function getTodayDashboardAction(timezone = "Asia/Kolkata") {
         activeSubscriptions,
         fitnessDashboard,
         cashflowDashboard,
+        activeWishes,
+        wishSummary,
       ] = await Promise.all([
         TaskService.listTasks(user.userId, { view: "today", timezone: effectiveTz, page: 1, limit: 20 }),
         TaskService.getTaskSummary(user.userId, effectiveTz),
@@ -66,6 +69,8 @@ export async function getTodayDashboardAction(timezone = "Asia/Kolkata") {
         SubscriptionRepository.findSubscriptions(user.userId, { status: "active" }),
         FitnessRepository.getDashboardForDate(user.userId, dateKey),
         CashflowRepository.getDashboard(user.userId, monthKey),
+        WishRepository.findWishes(user.userId, { type: "all" }),
+        WishRepository.getSummary(user.userId),
       ]);
 
       const sortedRenewals = [...activeSubscriptions]
@@ -92,6 +97,8 @@ export async function getTodayDashboardAction(timezone = "Asia/Kolkata") {
           totalIncome: cashflowDashboard.summary.totalIncome,
           currency: cashflowDashboard.plan.currency || "INR",
         },
+        recentWishes: activeWishes.filter((w) => w.status !== "achieved").slice(0, 4),
+        wishSummary,
       });
     },
     180

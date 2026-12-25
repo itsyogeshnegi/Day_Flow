@@ -15,12 +15,16 @@ import {
   ListTodo,
   CalendarDays,
   ArrowRight,
+  Gift,
+  Sparkles,
+  Star,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { IEvent, IInterview, ISubscription } from "@/types";
+import { IEvent, IInterview, ISubscription, IWish } from "@/types";
 import { formatTime } from "@/lib/utils";
 import { useTaskMutations } from "@/features/tasks";
 import { useHabitMutations } from "@/features/habits";
@@ -127,6 +131,8 @@ export default function TodayDashboardPage() {
   const upcomingRenewalsTotal = dashboard?.upcomingRenewalsTotal ?? 0;
   const fitnessSummary = dashboard?.fitnessSummary;
   const cashflowSummary = dashboard?.cashflowSummary;
+  const recentWishes: IWish[] = dashboard?.recentWishes || [];
+  const wishSummary = dashboard?.wishSummary;
 
   const todayTasks = useMemo(() => {
     const rawTodayTasks = tasksData?.tasks || [];
@@ -829,6 +835,101 @@ export default function TodayDashboardPage() {
                       <span className="font-display text-sm font-semibold text-foreground tabular-nums shrink-0">
                         {formatCurrency(sub.amount, sub.currency)}
                       </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
+
+          {/* d) Wish List Preview Card (Big & Small Wishes) */}
+          <article className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+            <header className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Gift className="h-4 w-4 text-primary shrink-0" />
+                <h2 className="font-display text-base font-semibold text-foreground truncate">
+                  Wish List
+                </h2>
+              </div>
+              <Link
+                href="/wishlist"
+                className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                Manage
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </header>
+
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-500 px-2.5 py-0.5 font-semibold tabular-nums">
+                <Sparkles className="h-3 w-3" />
+                {wishSummary?.activeBigWishes ?? 0} Big
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 text-sky-400 px-2.5 py-0.5 font-semibold tabular-nums">
+                <Star className="h-3 w-3" />
+                {wishSummary?.activeSmallWishes ?? 0} Small
+              </span>
+            </div>
+
+            {recentWishes.length === 0 ? (
+              <div className="py-5 text-center rounded-xl border border-dashed border-border space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  No wishes saved yet. Add a Big or Small Wish!
+                </p>
+                <Link
+                  href="/wishlist"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                >
+                  Open Wish List <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {recentWishes.slice(0, 3).map((wish) => {
+                  let safeUrl = "";
+                  if (wish.url) {
+                    try {
+                      const u = new URL(wish.url);
+                      if (u.protocol === "http:" || u.protocol === "https:") safeUrl = wish.url;
+                    } catch {
+                      safeUrl = "";
+                    }
+                  }
+                  return (
+                    <li
+                      key={wish._id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-secondary/55 border border-border"
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[13px] font-semibold text-foreground truncate">
+                            {wish.title}
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase shrink-0 ${
+                              wish.type === "big"
+                                ? "bg-amber-500/15 text-amber-500"
+                                : "bg-sky-500/15 text-sky-400"
+                            }`}
+                          >
+                            {wish.type}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-muted-foreground mt-0.5">
+                          Started {formatShortDate(wish.startedDateKey)}
+                        </span>
+                      </div>
+                      {safeUrl && (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg text-sky-500 dark:text-sky-400 hover:bg-background/70 shrink-0"
+                          aria-label={`Open link for ${wish.title}`}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
                     </li>
                   );
                 })}
