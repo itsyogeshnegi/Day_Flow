@@ -5,10 +5,14 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Platform,
 } from "react-native";
+import { useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@clerk/clerk-expo";
 import { useTheme } from "@/theme/ThemeContext";
+import { ApiClient } from "@/services/api/client";
 import {
   Card,
   Badge,
@@ -31,6 +35,8 @@ const TIMEZONES = [
 export default function SettingsScreen() {
   const { theme, themeMode, setThemeMode } = useTheme();
   const { signOut, isSignedIn } = useAuth();
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
   const { data: profile, isLoading } = useUserProfile();
   const updateProfileMutation = useUpdateUserProfile();
@@ -75,18 +81,40 @@ export default function SettingsScreen() {
     }
   };
 
+  const performSignOut = async () => {
+    try {
+      await ApiClient.clearSession();
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      queryClient.clear();
+    } catch {
+      // ignore cache errors
+    }
+    try {
+      if (isSignedIn && signOut) {
+        await signOut();
+      }
+    } catch {
+      // ignore Clerk errors when using DayFlow session auth
+    }
+    router.replace("/(auth)/sign-in" as any);
+  };
+
   const handleSignOut = async () => {
+    if (Platform.OS === "web") {
+      await performSignOut();
+      return;
+    }
+
     Alert.alert("Sign Out", "Are you sure you want to sign out of DayFlow?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
         style: "destructive",
-        onPress: async () => {
-          try {
-            if (signOut) await signOut();
-          } catch {
-            // fallback
-          }
+        onPress: () => {
+          void performSignOut();
         },
       },
     ]);

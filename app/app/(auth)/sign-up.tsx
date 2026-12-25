@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
@@ -83,12 +84,26 @@ export default function SignUpScreen() {
           padding: 24,
         }}
       >
-        <View style={{ alignItems: "center", marginBottom: 32 }}>
-          <Text style={{ color: theme.text, fontSize: 26, fontWeight: "800" }}>
+        <View style={{ alignItems: "center", marginBottom: 28 }}>
+          <Image
+            source={require("../../assets/images/icon.png")}
+            style={{
+              width: 68,
+              height: 68,
+              borderRadius: 18,
+              marginBottom: 14,
+            }}
+            resizeMode="cover"
+          />
+          <Text
+            style={{
+              color: theme.text,
+              fontSize: 24,
+              fontWeight: "700",
+              letterSpacing: -0.4,
+            }}
+          >
             Create Account
-          </Text>
-          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
-            Join DayFlow to supercharge your engineering workflow
           </Text>
         </View>
 

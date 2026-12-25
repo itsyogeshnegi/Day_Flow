@@ -80,7 +80,11 @@ export default function SignInPage() {
         </div>
 
         {isClerkReady ? (
-          <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />
+          <SignIn
+            routing="path"
+            path="/sign-in"
+            appearance={{ elements: { footerAction: { display: "none" } } }}
+          />
         ) : (
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xl space-y-5">
             {sessionExpired && !error && (

@@ -2,14 +2,13 @@ import React, { useState } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import { useTheme } from "@/theme/ThemeContext";
 import { Card, Button, Input } from "@/components/ui/NativeComponents";
 import { ApiClient } from "@/services/api/client";
@@ -40,24 +39,6 @@ export default function SignInScreen() {
     }
   };
 
-  const handleDemoSignIn = async () => {
-    const baseUrl = ApiClient.getBaseUrl();
-    if (baseUrl.startsWith("https://")) {
-      Alert.alert(
-        "Sign In Required",
-        "Demo mode is only available on a local backend with ALLOW_DEMO_AUTH=true. Please sign in with your DayFlow email and password."
-      );
-      return;
-    }
-    try {
-      await SecureStore.setItemAsync("clerk-session-token", "user_dayflow_demo_default");
-      ApiClient.setToken("user_dayflow_demo_default");
-      router.replace("/(tabs)");
-    } catch {
-      router.replace("/(tabs)");
-    }
-  };
-
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -69,33 +50,35 @@ export default function SignInScreen() {
           justifyContent: "center",
           padding: 24,
         }}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={{ alignItems: "center", marginBottom: 32 }}>
-          <View
+        <View style={{ alignItems: "center", marginBottom: 28 }}>
+          <Image
+            source={require("../../assets/images/icon.png")}
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              backgroundColor: theme.primary,
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 12,
+              width: 68,
+              height: 68,
+              borderRadius: 18,
+              marginBottom: 14,
+            }}
+            resizeMode="cover"
+          />
+          <Text
+            style={{
+              color: theme.text,
+              fontSize: 24,
+              fontWeight: "700",
+              letterSpacing: -0.4,
             }}
           >
-            <Text style={{ fontSize: 28, color: "#FFF" }}>⚡</Text>
-          </View>
-          <Text style={{ color: theme.text, fontSize: 26, fontWeight: "800" }}>
             DayFlow
-          </Text>
-          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
-            High-Performance Engineering Productivity
           </Text>
         </View>
 
-        <Card>
+        <Card style={{ padding: 20 }}>
           <Input
-            label="Email Address"
-            placeholder="engineer@company.com"
+            label="Email"
+            placeholder="you@example.com"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -115,25 +98,7 @@ export default function SignInScreen() {
             loading={loading}
             style={{ marginTop: 8 }}
           />
-
-          <View style={{ alignItems: "center", marginTop: 14 }}>
-            <TouchableOpacity onPress={() => router.push("/(auth)/sign-up" as any)}>
-              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>
-                Don't have an account?{" "}
-                <Text style={{ color: theme.primary, fontWeight: "700" }}>Sign Up</Text>
-              </Text>
-            </TouchableOpacity>
-          </View>
         </Card>
-
-        {/* Demo Mode Button */}
-        <View style={{ marginTop: 20 }}>
-          <Button
-            title="Continue as Demo Engineer"
-            variant="secondary"
-            onPress={handleDemoSignIn}
-          />
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
