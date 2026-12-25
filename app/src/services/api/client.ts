@@ -48,7 +48,74 @@ export class ApiClient {
   }
 
   static setBaseUrl(url: string | null) {
-    this.cachedBaseUrl = url ? url.replace(/\/+$/, "") : null;
+    if (!url) {
+      this.cachedBaseUrl = null;
+      return;
+    }
+    const trimmed = url.replace(/\/+$/, "");
+    this.cachedBaseUrl = trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+  }
+
+  static getOriginUrl(): string {
+    return this.getBaseUrl().replace(/\/api\/v1\/?$/, "");
+  }
+
+  static async getToken(): Promise<string | null> {
+    if (this.manualToken) return this.manualToken;
+    try {
+      const token =
+        (await SecureStore.getItemAsync("clerk-session-token")) ||
+        (await SecureStore.getItemAsync("__clerk_client_jwt"));
+      return token && token !== "null" && token !== "undefined" ? token : null;
+    } catch {
+      return null;
+    }
+  }
+
+  static async login(email: string, password: string): Promise<{
+    userId: string;
+    email: string;
+    name: string;
+    role: string;
+    sessionExpiresAt?: number;
+  }> {
+    const origin = this.getOriginUrl();
+    const res = await fetch(`${origin}/api/auth/mobile/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+
+    const json: any = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      const msg = json?.error || json?.message || `Sign in failed (HTTP ${res.status})`;
+      throw new ApiError(msg, res.status, json);
+    }
+
+    let token: string | null = json?.data?.token || null;
+    if (!token) {
+      const setCookie = res.headers.get("set-cookie") || "";
+      const match = setCookie.match(/dayflow_session=([^;,\s]+)/);
+      if (match?.[1]) {
+        token = match[1];
+      }
+    }
+
+    if (!token) {
+      throw new ApiError(
+        "Signed in, but the server did not return a mobile session token. Please deploy the latest backend update.",
+        500,
+        json
+      );
+    }
+
+    this.manualToken = token;
+    await SecureStore.setItemAsync("clerk-session-token", token);
+    await this.recordSessionStart(json?.data?.sessionExpiresAt);
+    return json.data;
   }
 
   static onSessionExpired(cb: (() => void) | null) {
@@ -95,16 +162,16 @@ export class ApiClient {
 
     const envUrl = process.env.EXPO_PUBLIC_API_BASE_URL || process.env.EXPO_PUBLIC_API_URL;
     if (envUrl) {
-      const cleanUrl = envUrl.replace(/\/+$/, "");
-      this.cachedBaseUrl = cleanUrl;
-      return cleanUrl;
+      const trimmed = envUrl.replace(/\/+$/, "");
+      this.cachedBaseUrl = trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+      return this.cachedBaseUrl;
     }
 
     const configUrl = Constants.expoConfig?.extra?.apiUrl;
     if (configUrl) {
-      const cleanUrl = String(configUrl).replace(/\/+$/, "");
-      this.cachedBaseUrl = cleanUrl;
-      return cleanUrl;
+      const trimmed = String(configUrl).replace(/\/+$/, "");
+      this.cachedBaseUrl = trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+      return this.cachedBaseUrl;
     }
 
     // Auto-detect host machine IP from Expo hostUri when running on a physical device over Wi-Fi
@@ -169,6 +236,13 @@ export class ApiClient {
       : `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
     const authHeaders = await this.getAuthHeaders();
+    const isRemoteV1 =
+      url.startsWith("https://") && url.includes("/api/v1");
+    if (isRemoteV1 && !authHeaders["Authorization"]) {
+      this.onSessionExpiredCallback?.();
+      throw new ApiError("Please sign in to connect to DayFlow.", 401);
+    }
+
     const headers = {
       ...authHeaders,
       ...(options.headers as Record<string, string>),

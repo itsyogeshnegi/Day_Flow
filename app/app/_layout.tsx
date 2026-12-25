@@ -31,17 +31,21 @@ function RootNavigation() {
       router.replace("/(auth)/sign-in" as any);
     });
 
-    const checkExpiry = async () => {
-      if (await ApiClient.isSessionExpired()) {
-        await ApiClient.clearSession();
+    const checkAuth = async () => {
+      const expired = await ApiClient.isSessionExpired();
+      const token = await ApiClient.getToken();
+      if (expired || !token) {
+        if (expired) {
+          await ApiClient.clearSession();
+        }
         router.replace("/(auth)/sign-in" as any);
       }
     };
 
-    void checkExpiry();
+    void checkAuth();
     const sub = AppState.addEventListener("change", (state: string) => {
       if (state === "active") {
-        void checkExpiry();
+        void checkAuth();
       }
     });
 

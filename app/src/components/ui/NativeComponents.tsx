@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   ViewStyle,
   TextStyle,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/theme/ThemeContext";
 
 // --- Card ---
@@ -247,6 +248,8 @@ export const Input: React.FC<InputProps> = ({
   style,
 }) => {
   const { theme } = useTheme();
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isPasswordField = Boolean(secureTextEntry);
 
   return (
     <View style={[{ marginBottom: 14 }, style]}>
@@ -262,28 +265,54 @@ export const Input: React.FC<InputProps> = ({
           {label}
         </Text>
       )}
-      <TextInput
-        placeholder={placeholder}
-        placeholderTextColor={theme.textMuted}
-        value={value}
-        onChangeText={onChangeText}
-        secureTextEntry={secureTextEntry}
-        multiline={multiline}
-        numberOfLines={numberOfLines}
-        keyboardType={keyboardType}
-        style={{
-          backgroundColor: theme.inputBackground,
-          color: theme.text,
-          borderWidth: 1,
-          borderColor: error ? theme.urgent : theme.border,
-          borderRadius: 12,
-          paddingHorizontal: 14,
-          paddingVertical: multiline ? 12 : 11,
-          fontSize: 14,
-          textAlignVertical: multiline ? "top" : "center",
-          minHeight: multiline && numberOfLines ? numberOfLines * 22 : undefined,
-        }}
-      />
+      <View style={{ position: "relative", justifyContent: "center" }}>
+        <TextInput
+          placeholder={placeholder}
+          placeholderTextColor={theme.textMuted}
+          value={value}
+          onChangeText={onChangeText}
+          secureTextEntry={isPasswordField && !passwordVisible}
+          autoCapitalize={isPasswordField || keyboardType === "email-address" ? "none" : "sentences"}
+          autoCorrect={isPasswordField || keyboardType === "email-address" ? false : true}
+          multiline={multiline}
+          numberOfLines={numberOfLines}
+          keyboardType={keyboardType}
+          style={{
+            backgroundColor: theme.inputBackground,
+            color: theme.text,
+            borderWidth: 1,
+            borderColor: error ? theme.urgent : theme.border,
+            borderRadius: 12,
+            paddingHorizontal: 14,
+            paddingRight: isPasswordField ? 44 : 14,
+            paddingVertical: multiline ? 12 : 11,
+            fontSize: 14,
+            textAlignVertical: multiline ? "top" : "center",
+            minHeight: multiline && numberOfLines ? numberOfLines * 22 : undefined,
+          }}
+        />
+        {isPasswordField && (
+          <TouchableOpacity
+            onPress={() => setPasswordVisible((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Hide password" : "Show password"}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={{
+              position: "absolute",
+              right: 12,
+              padding: 4,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Ionicons
+              name={passwordVisible ? "eye-off-outline" : "eye-outline"}
+              size={20}
+              color={theme.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
+      </View>
       {error && (
         <Text style={{ color: theme.urgent, fontSize: 11, marginTop: 4 }}>
           {error}

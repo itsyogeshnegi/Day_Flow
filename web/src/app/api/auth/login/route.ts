@@ -120,6 +120,7 @@ export async function POST(req: NextRequest) {
           name: userRecord.name || "DayFlow User",
           role,
           sessionExpiresAt,
+          token,
         },
       },
       { status: 200, headers: { "Cache-Control": "no-store" } }

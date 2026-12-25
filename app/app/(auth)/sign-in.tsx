@@ -9,15 +9,14 @@ import {
   Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { useSignIn } from "@clerk/clerk-expo";
 import * as SecureStore from "expo-secure-store";
 import { useTheme } from "@/theme/ThemeContext";
 import { Card, Button, Input } from "@/components/ui/NativeComponents";
+import { ApiClient } from "@/services/api/client";
 
 export default function SignInScreen() {
   const { theme } = useTheme();
   const router = useRouter();
-  const { signIn, setActive, isLoaded } = useSignIn();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,23 +28,13 @@ export default function SignInScreen() {
       return;
     }
 
-    if (!isLoaded) return;
     setLoading(true);
 
     try {
-      const result = await signIn.create({
-        identifier: email.trim(),
-        password,
-      });
-
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        router.replace("/(tabs)");
-      } else {
-        Alert.alert("Sign In", "Additional verification steps required.");
-      }
+      await ApiClient.login(email.trim(), password);
+      router.replace("/(tabs)");
     } catch (err: any) {
-      Alert.alert("Sign In Failed", err.errors?.[0]?.message || err.message || "Invalid credentials.");
+      Alert.alert("Sign In Failed", err.message || "Invalid credentials.");
     } finally {
       setLoading(false);
     }
