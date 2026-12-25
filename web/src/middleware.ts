@@ -92,10 +92,13 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
   const { pathname } = req.nextUrl;
 
   // Hide internal /api/v1/* endpoints from external/browser access,
-  // except dedicated browser/device endpoints (Web Push & Food Photo AI Scan) which enforce own auth.
+  // except dedicated browser/device endpoints (Web Push, Food Photo AI Scan)
+  // and Bearer-authenticated mobile requests (each route enforces getAuthenticatedUser).
+  const hasBearerAuth = (req.headers.get("authorization") || "").startsWith("Bearer ");
   const isAllowedV1Endpoint =
     pathname.startsWith("/api/v1/push/") ||
-    pathname === "/api/v1/fitness/analyze-food";
+    pathname === "/api/v1/fitness/analyze-food" ||
+    hasBearerAuth;
 
   if (pathname.startsWith("/api/v1") && !isAllowedV1Endpoint) {
     return NextResponse.json(

@@ -1,10 +1,12 @@
-import React, { useState } from "react";
-import { Stack } from "expo-router";
+import React, { useEffect } from "react";
+import { AppState } from "react-native";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClerkProvider } from "@clerk/clerk-expo";
 import { ThemeProvider, useTheme } from "@/theme/ThemeContext";
 import { tokenCache } from "@/services/auth/tokenCache";
+import { ApiClient } from "@/services/api/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const queryClient = new QueryClient({
@@ -22,6 +24,32 @@ const CLERK_PUBLISHABLE_KEY =
 
 function RootNavigation() {
   const { theme, isDark } = useTheme();
+  const router = useRouter();
+
+  useEffect(() => {
+    ApiClient.onSessionExpired(() => {
+      router.replace("/(auth)/sign-in" as any);
+    });
+
+    const checkExpiry = async () => {
+      if (await ApiClient.isSessionExpired()) {
+        await ApiClient.clearSession();
+        router.replace("/(auth)/sign-in" as any);
+      }
+    };
+
+    void checkExpiry();
+    const sub = AppState.addEventListener("change", (state: string) => {
+      if (state === "active") {
+        void checkExpiry();
+      }
+    });
+
+    return () => {
+      ApiClient.onSessionExpired(null);
+      sub.remove();
+    };
+  }, [router]);
 
   return (
     <>
@@ -39,6 +67,30 @@ function RootNavigation() {
         <Stack.Screen
           name="habits/index"
           options={{ title: "Habit Tracker & Streaks" }}
+        />
+        <Stack.Screen
+          name="shopping/index"
+          options={{ title: "Shopping & Groceries" }}
+        />
+        <Stack.Screen
+          name="wishlist/index"
+          options={{ title: "Wish List" }}
+        />
+        <Stack.Screen
+          name="cashflow/index"
+          options={{ title: "Money Plan" }}
+        />
+        <Stack.Screen
+          name="fitness/index"
+          options={{ title: "Food & Fitness" }}
+        />
+        <Stack.Screen
+          name="interviews/index"
+          options={{ title: "Interviews & Schedule" }}
+        />
+        <Stack.Screen
+          name="subscriptions/index"
+          options={{ title: "Subscriptions & EMIs" }}
         />
         <Stack.Screen
           name="notes/index"

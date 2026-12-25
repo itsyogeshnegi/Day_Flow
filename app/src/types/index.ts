@@ -289,3 +289,123 @@ export interface IUserProfile {
   createdAt: string;
   updatedAt: string;
 }
+
+export type ShoppingCategory =
+  | "groceries"
+  | "medicines"
+  | "household"
+  | "electronics"
+  | "personal"
+  | "other";
+
+export interface IShoppingItem {
+  _id: string;
+  name: string;
+  quantity?: string;
+  estimatedPrice?: number | null;
+  checked: boolean;
+}
+
+export interface IShoppingList {
+  _id: string;
+  userId: string;
+  title: string;
+  dateKey: string;
+  category: ShoppingCategory;
+  items: IShoppingItem[];
+  notes?: string;
+}
+
+export interface IShoppingSummary {
+  totalLists: number;
+  activeLists: number;
+  completedLists: number;
+  totalItems: number;
+  checkedItems: number;
+  estimatedTotal: number;
+}
+
+export type WishType = "big" | "small";
+export type WishStatus = "dreaming" | "saving" | "achieved";
+export type WishPriority = "low" | "medium" | "high";
+
+export interface IWish {
+  _id: string;
+  userId: string;
+  title: string;
+  type: WishType;
+  description?: string;
+  url?: string;
+  startedDateKey: string;
+  status: WishStatus;
+  priority: WishPriority;
+  estimatedCost?: number | null;
+}
+
+export interface IWishSummary {
+  totalWishes: number;
+  bigWishes: number;
+  smallWishes: number;
+  achievedWishes: number;
+  activeBigWishes: number;
+  activeSmallWishes: number;
+}
+
+export interface ICashflowEntry {
+  _id: string;
+  type: "salary" | "freelance" | "extra_income" | "expense" | "investment" | "saving";
+  title: string;
+  amount: number;
+  currency: string;
+  dateKey: string;
+  status: string;
+}
+
+export interface ICashflowDashboard {
+  monthKey: string;
+  plan: { monthlySalaryTarget: number; savingsTarget: number; currency: string };
+  entries: ICashflowEntry[];
+  summary: {
+    totalIncome: number;
+    fixedCommitmentsTotal: number;
+    expensesTotal: number;
+    investmentsTotal: number;
+    savingsTotal: number;
+    freeCashflow: number;
+    savingsRatePct: number;
+  };
+}
+
+export interface IFitnessDashboard {
+  dateKey: string;
+  goal: { dailyCalorieGoal: number; dailyBurnGoal: number };
+  foods: Array<{ _id: string; foodName: string; mealType: string; calories: number; portionSize?: string }>;
+  exercises: Array<{ _id: string; title: string; activityType: string; durationMinutes: number; caloriesBurned: number; distanceKm?: number | null }>;
+  summary: {
+    caloriesConsumed: number;
+    caloriesBurned: number;
+    netCalories: number;
+    remainingCalories: number;
+  };
+}
+
+export interface IInterview {
+  _id: string;
+  companyName: string;
+  position: string;
+  currentRound: string;
+  interviewDateKey: string;
+  interviewTime?: string;
+  status: string;
+}
+
+export interface ISubscription {
+  _id: string;
+  name: string;
+  kind: "subscription" | "emi";
+  amount: number;
+  currency: string;
+  billingCycle: string;
+  nextBillingDateKey: string;
+  status: string;
+}

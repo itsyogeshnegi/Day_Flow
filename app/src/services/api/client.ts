@@ -35,12 +35,59 @@ export interface ApiRequestOptions {
   signal?: any;
 }
 
+export const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // Strict 24-hour mobile session
+const SESSION_EXPIRY_KEY = "dayflow_session_expires_at";
+
 export class ApiClient {
   private static cachedBaseUrl: string | null = null;
   private static manualToken: string | null = null;
+  private static onSessionExpiredCallback: (() => void) | null = null;
 
   static setToken(token: string | null) {
     this.manualToken = token;
+  }
+
+  static setBaseUrl(url: string | null) {
+    this.cachedBaseUrl = url ? url.replace(/\/+$/, "") : null;
+  }
+
+  static onSessionExpired(cb: (() => void) | null) {
+    this.onSessionExpiredCallback = cb;
+  }
+
+  static async recordSessionStart(expiresAtMs?: number): Promise<void> {
+    const expiry = expiresAtMs && expiresAtMs > Date.now()
+      ? Math.min(expiresAtMs, Date.now() + SESSION_MAX_AGE_MS)
+      : Date.now() + SESSION_MAX_AGE_MS;
+    try {
+      await SecureStore.setItemAsync(SESSION_EXPIRY_KEY, String(expiry));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  static async clearSession(): Promise<void> {
+    this.manualToken = null;
+    try {
+      await Promise.all([
+        SecureStore.deleteItemAsync("clerk-session-token"),
+        SecureStore.deleteItemAsync("__clerk_client_jwt"),
+        SecureStore.deleteItemAsync(SESSION_EXPIRY_KEY),
+      ]);
+    } catch {
+      // ignore
+    }
+  }
+
+  static async isSessionExpired(): Promise<boolean> {
+    try {
+      const raw = await SecureStore.getItemAsync(SESSION_EXPIRY_KEY);
+      if (!raw) return false;
+      const exp = Number(raw);
+      return Number.isFinite(exp) && Date.now() >= exp;
+    } catch {
+      return false;
+    }
   }
 
   static getBaseUrl(): string {
@@ -110,6 +157,12 @@ export class ApiClient {
     endpoint: string,
     options: ApiRequestOptions = {}
   ): Promise<T> {
+    if (await this.isSessionExpired()) {
+      await this.clearSession();
+      this.onSessionExpiredCallback?.();
+      throw new ApiError("Your 24-hour session has ended. Please sign in again.", 401);
+    }
+
     const baseUrl = this.getBaseUrl();
     const url = endpoint.startsWith("http")
       ? endpoint
@@ -148,6 +201,10 @@ export class ApiClient {
       }
 
       if (!response.ok) {
+        if (response.status === 401) {
+          await this.clearSession();
+          this.onSessionExpiredCallback?.();
+        }
         const errorMessage =
           json?.error || json?.message || `HTTP ${response.status}: ${response.statusText}`;
         throw new ApiError(errorMessage, response.status, json);

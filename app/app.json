@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0F172A"
+      "backgroundColor": "#0A0A0A"
     },
     "ios": {
       "supportsTablet": true,
@@ -23,7 +23,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#0F172A"
+        "backgroundColor": "#0A0A0A"
       },
       "package": "com.dayflow.app",
       "permissions": [
@@ -42,9 +42,12 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#4F46E5"
+          "color": "#2563EB"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "apiUrl": "https://day-flow-olive.vercel.app/api/v1"
+    }
   }
 }
